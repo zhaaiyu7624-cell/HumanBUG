@@ -98,7 +98,7 @@ window.HumanBugDeployment = {
     catch { return null; }
   })();
   let inviteUrl = "";
-  if (publicBaseUrl && savedResult && window.HBUGShare) {
+  if (publicBaseUrl && savedResult && savedResult.bugId === profile.bugId && window.HBUGShare) {
     try { inviteUrl = window.HBUGShare.createInviteUrl(savedResult, publicBaseUrl); }
     catch (error) { console.warn("无法生成合盘邀请链接", error); }
   }
@@ -239,21 +239,26 @@ window.HumanBugDeployment = {
         context.drawImage(role, position.x, position.y, position.width, position.height);
       } else {
         const card = await imageSource(config.inviteCardImage);
-        let qr;
-        if (urls.invite && publicUrl(config.inviteQr?.url) === urls.invite) {
-          try { qr = await imageSource(config.inviteQr.image); }
-          catch { if (active === state) { note.hidden = false; note.textContent = "邀请卡二维码加载失败，仍可复制合盘邀请链接。"; } }
+        if (urls.invite && !globalThis.HBUGQR) {
+          try { await import("../assets/js/hbug-qr.js"); }
+          catch { if (active === state) { note.hidden = false; note.textContent = "二维码加载失败，仍可复制合盘邀请链接。"; } }
         }
         if (active !== state) return;
         canvas.width = 1080;
         canvas.height = 1440;
         canvas.style.aspectRatio = "3 / 4";
         context.drawImage(card, 0, 0, canvas.width, canvas.height);
-        if (qr) {
-          context.fillStyle = "#fffae8";
-          context.fillRect(737, 1050, 245, 245);
-          context.imageSmoothingEnabled = false;
-          context.drawImage(qr, 737, 1050, 245, 245);
+        // Cover only the original placeholder interior, preserving its blue border.
+        context.fillStyle = "#fff9e8";
+        context.fillRect(740, 1053, 238, 238);
+        if (urls.invite && globalThis.HBUGQR) {
+          try { HBUGQR.draw(context, urls.invite, 740, 1053, 238); }
+          catch { note.hidden = false; note.textContent = "二维码生成失败，仍可复制合盘邀请链接。"; }
+        } else {
+          context.fillStyle = "#24201b";
+          context.textAlign = "center";
+          context.font = "bold 27px sans-serif";
+          context.fillText(urls.invite ? "请复制链接" : "先完成测试", 859, 1179);
         }
       }
       canvas.hidden = false;
@@ -275,7 +280,7 @@ window.HumanBugDeployment = {
       secondary.textContent = otherLabel;
       native.hidden = kind !== "report" || !urls.report || typeof navigator.share !== "function";
       note.textContent = kind === "report" ? (urls.report ? "" : "正式报告链接待配置，图片可以直接保存。")
-        : (urls.invite ? (publicUrl(config.inviteQr?.url) === urls.invite && config.inviteQr?.image ? "" : "邀请卡二维码暂未配置，可直接复制链接。") : "请先完成自己的30道题并打开个人报告，再发起好友合盘邀请。");
+        : (urls.invite ? "" : "请先完成自己的30道题并打开个人报告，再发起好友合盘邀请。");
       note.hidden = !note.textContent;
       manual.hidden = true;
       canvas.hidden = true;
@@ -324,6 +329,7 @@ window.HumanBugDeployment = {
 
     async function saveImage(state) {
       if (state.saving) return;
+      if (state.kind === "invite" && !urls.invite) { feedback(state, "请先完成测试，再保存专属邀请卡。", true); return; }
       if (!state.ready) {
         feedback(state, "图片尚未就绪，请等待预览加载后重试。", true);
         return;

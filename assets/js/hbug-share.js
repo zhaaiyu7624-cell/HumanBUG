@@ -65,17 +65,25 @@
     };
   }
 
+  const PROFILES = {"001":["居委会主任","脑洞森林"],"002":["微信好友批发商","脑洞森林"],"003":["斗鸡","脑洞森林"],"004":["缺心眼","脑洞森林"],"005":["精神内耗王","脑洞森林"],"006":["地缚灵","脑洞森林"],"007":["警犬","脑洞森林"],"008":["电子候鸟","脑洞森林"],"009":["变色龙","脑洞森林"],"010":["一夜情","脑洞森林"],"011":["显眼包","脑洞森林"],"012":["叭叭者","脑洞森林"],"013":["菩萨","脑洞森林"],"014":["自我攻略","脑洞森林"],"015":["被害妄想","脑洞森林"],"016":["流浪猫","脑洞森林"],"017":["和平鸽","秩序堡垒"],"018":["监护人","秩序堡垒"],"019":["纪律委员","秩序堡垒"],"020":["预制人","秩序堡垒"],"021":["面团","秩序堡垒"],"022":["寄居蟹","秩序堡垒"],"023":["会计","秩序堡垒"],"024":["保安","秩序堡垒"],"025":["群主","能量交换站"],"026":["中央空调","能量交换站"],"027":["破防者","能量交换站"],"028":["大喇叭","能量交换站"],"029":["情绪垃圾桶","关系维修所"],"030":["蒜鸟蒜鸟","关系维修所"],"031":["玻璃心","情绪气象局"],"032":["尸体","中央缓冲广场"]};
+
   function createInviteUrl(result, baseUrl) {
     const sender = participant(result);
     const url = new URL("测试题.html", baseUrl);
     url.search = "";
-    url.searchParams.set("invite", encode({version: 1, sender}));
+    url.searchParams.set("invite", "2." + DIMS.map(dim => sender.raw[dim].toString(36)).join(""));
     return url.href;
   }
 
   function readInvite(token) {
     if (!token) return null;
     try {
+      if (/^2\.[0-9a-i]{5}$/.test(token)) {
+        const raw = Object.fromEntries(DIMS.map((dim,i)=>[dim,parseInt(token[i+2],36)]));
+        const id = bugIdFromCode(codeFromRaw(raw));
+        const [bugName, community] = PROFILES[id];
+        return {sender: participant({raw,bugName,community})};
+      }
       const data = decode(token);
       if (data.version !== 1 || !data.sender) return null;
       return {sender: participant(data.sender)};
