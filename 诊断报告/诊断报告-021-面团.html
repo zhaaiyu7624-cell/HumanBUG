@@ -1,0 +1,382 @@
+<!doctype html><script src="../assets/js/site-runtime.js"></script><script src="../assets/js/hbug-share.js"></script><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>面团 · BUG 诊断报告</title><style>*{box-sizing:border-box}body{margin:0;background:#fff;font-family:system-ui,sans-serif;color:#231d24}main{position:relative;width:100%;margin:auto}.sheet,.art img{width:100%;display:block}.art{position:absolute;border:0;background:transparent;padding:0;cursor:pointer;transition:transform .18s,filter .18s}.art:hover{transform:translateY(-3px);filter:brightness(1.05)}.art:active{transform:scale(.96)}button:focus-visible{outline:3px solid #165dff;outline-offset:2px}@media(prefers-reduced-motion:reduce){.art{transition:none}.art:hover,.art:active{transform:none}}body{min-height:100vh;padding:clamp(18px,3vw,48px) clamp(12px,4vw,64px);background:#e8f297 url(../assets/embedded/b5d06e691a9d0411e946.webp) center / cover no-repeat fixed}main{max-width:1000px;box-shadow:0 5px 24px #55522126}@media(max-width:600px){body{padding:12px 8px}}
+main{box-shadow:none;--opening:2.5s;--beat:steps(22,end)}
+.paper{position:relative;box-shadow:0 5px 24px #55522126;animation:unroll var(--opening) var(--beat) both}
+.roll{position:absolute;z-index:2;pointer-events:none;left:-.35%;width:100.7%;height:clamp(12px,2.7vw,28px);border-radius:999px;background:linear-gradient(#aaaa78,#faf6d5 22%,#fffde5 38%,#e1deb3 65%,#bab78b 86%,#94906b);box-shadow:0 4px 7px #514e3d44;transform-origin:top;animation:roll-edge var(--opening) var(--beat) both}
+.dough{position:absolute;left:5.625%;top:27.055555555555557%;width:34.027778%;pointer-events:none;transform-origin:50% 94%;animation:hop 2s steps(3,end) var(--opening) infinite}
+@keyframes unroll{0%,12%{clip-path:inset(0 0 100%)}96%{clip-path:inset(0 0 0)}100%{clip-path:none}}
+@keyframes roll-edge{0%,12%{top:0;transform:scaleY(1)}96%{top:100%;transform:scaleY(.15)}100%{top:100%;opacity:0;visibility:hidden}}
+@keyframes hop{0%,12%,64%,100%{transform:none}20%{transform:scale(1.035,.955)}34%{transform:translateY(-4%) rotate(-1deg)}42%{transform:translateY(-4.4%) rotate(-1deg)}54%{transform:scale(1.025,.97)}}
+@media(prefers-reduced-motion:reduce){.paper,.dough,.roll{animation:none}.roll{display:none}}
+</style><style>.hbug-actions-dialog {
+  --hbug-paper:#fff8d9; --hbug-ink:#24201b; --hbug-accent:#1e6bed;
+  --hbug-yellow:#ffe21d; --hbug-shadow:#3e354731;
+  position:fixed; inset:0; margin:auto;
+  width:min(500px, calc(100% - 28px)); max-width:none;
+  max-height:calc(100% - 28px); max-height:calc(100dvh - 28px);
+  padding:0; overflow:auto; overscroll-behavior:contain;
+  border:2px solid var(--hbug-ink); border-radius:10px;
+  background:var(--hbug-paper); color:var(--hbug-ink);
+  box-shadow:5px 6px 0 var(--hbug-shadow), 0 15px 38px #0004;
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+.hbug-actions-dialog[open] { animation:hbug-actions-enter .24s steps(8,end) both }
+.hbug-actions-dialog::backdrop { background:rgb(13 12 18 / 55%) }
+@keyframes hbug-actions-enter { from { opacity:0; transform:translateY(9px) scale(.98) } }
+.hbug-actions-dialog [hidden] { display:none !important }
+.hbug-actions-head {
+  position:sticky; top:0; z-index:1; display:flex; align-items:center;
+  justify-content:space-between; gap:12px; padding:12px 18px;
+  background:var(--hbug-paper); border-bottom:2px dashed var(--hbug-accent);
+}
+.hbug-actions-title { margin:0; font:900 21px/1.4 ui-monospace,"Microsoft YaHei",monospace; letter-spacing:.08em }
+.hbug-actions-close {
+  display:grid; place-items:center; min-width:44px; height:44px;
+  border:1px solid var(--hbug-ink); border-radius:5px; background:var(--hbug-yellow);
+  color:var(--hbug-ink); font:700 24px/1 monospace; cursor:pointer;
+}
+.hbug-actions-content { padding:16px 18px 12px; text-align:center }
+.hbug-actions-preview {
+  display:grid; align-items:center; justify-items:center; padding:10px;
+  border:1px solid #49382242; border-radius:6px; background:#423b2210;
+}
+.hbug-actions-canvas { display:block; max-width:100%; height:auto; object-fit:contain; box-shadow:2px 3px 0 var(--hbug-shadow) }
+.hbug-actions-canvas--report { max-height:min(40dvh,360px); width:auto; aspect-ratio:2/5 }
+.hbug-actions-canvas--invite { max-height:min(40dvh,360px); width:auto; aspect-ratio:3/4 }
+.hbug-actions-description { font-size:14px; line-height:1.55; margin:10px 0 12px }
+.hbug-actions-meta { margin:12px 0 0; font-size:16px; font-weight:850; letter-spacing:.04em }
+.hbug-actions-buttons { display:flex; flex-wrap:wrap; gap:8px }
+.hbug-actions-command {
+  flex:1 1 145px; min-height:44px; padding:8px 10px; border:2px dashed var(--hbug-accent);
+  border-radius:6px; background:transparent; color:var(--hbug-ink);
+  font-size:14px; line-height:1.35; font-family:inherit; font-weight:800; cursor:pointer;
+}
+.hbug-actions-command--primary { background:var(--hbug-yellow) }
+.hbug-actions-command--native { flex-basis:100% }
+.hbug-actions-dialog button { transition:transform .18s,filter .18s }
+.hbug-actions-dialog button:hover { transform:translateY(-2px); filter:brightness(1.05) }
+.hbug-actions-dialog button:active { transform:scale(.96) }
+.hbug-actions-dialog button:focus-visible { outline:3px solid var(--hbug-accent); outline-offset:2px }
+.hbug-actions-note, .hbug-actions-status { font-size:13px; line-height:1.4; margin:8px 0 0 }
+.hbug-actions-status { min-height:1.4em; color:#243e8a }
+.hbug-actions-status[data-error] { color:#8b2432 }
+.hbug-actions-manual { width:100%; min-height:38px; margin-top:8px; font:inherit }
+@media (max-width:380px) {
+  .hbug-actions-head,.hbug-actions-content { padding-inline:12px }
+  .hbug-actions-command { flex-basis:120px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hbug-actions-dialog[open] { animation:none }
+  .hbug-actions-dialog button { transition:none }
+  .hbug-actions-dialog button:hover,.hbug-actions-dialog button:active { transform:none }
+}
+</style><main data-hbug-report><div class="paper"><img class="sheet" data-hbug-report-image width="1440" height="3600" style="height:auto" alt="面团诊断报告，BUG编号021，所属社区秩序堡垒。看起来柔软又好揉，什么都能配合，唯独容易委屈自己。包含五维人格状态、性格特征、BUG和修复方案。" src="../assets/reports/021-sheet.webp"><img class="dough" data-hbug-character-image alt="" src="../assets/reports/021-character.webp"><button class="art" type="button" aria-label="分享报告" data-hbug-action="report" style="left:3.333333333333333%;top:92.91666666666667%;width:21.38888888888889%;height:2.861111111111111%"><img alt="" src="../assets/embedded/1ecbacf63504c3cb78e2.webp"></button><button class="art" type="button" aria-label="邀请合盘" data-hbug-action="invite" style="left:39.375%;top:92.91666666666667%;width:21.666666666666668%;height:2.861111111111111%"><img alt="" src="../assets/embedded/9c14c43c181ce3a256e3.webp"></button><button class="art" type="button" aria-label="BUG档案馆" onclick="offline.assign('../档案馆.html')" style="left:74.79166666666667%;top:92.91666666666667%;width:22.083333333333332%;height:2.861111111111111%"><img alt="" src="../assets/embedded/5959659a0bbad6b0f8bc.webp"></button></div><div class="roll" aria-hidden="true"></div></main><script>window.HumanBugInvitationCard = "../assets/embedded/1606df9c8011d7dc23c6.png";
+</script>
+<script>
+window.HumanBugDeployment = {
+  // GitHub Pages project root, including the /HumanBUG/ subdirectory.
+  publicBaseUrl: new URL("../", location.href).href,
+  inviteQr: null
+};
+</script>
+<script type="application/json" id="hbug-report-config">{
+  "bugId": "021",
+  "bugName": "面团",
+  "reportPath": "诊断报告/诊断报告-021-面团.html",
+  "theme": {
+    "paper": "#f2f7c4",
+    "ink": "#2c341b",
+    "accent": "#45682f",
+    "yellow": "#ffe21d",
+    "shadow": "#36422535"
+  }
+}</script><script>(() => {
+  const profile = JSON.parse(document.getElementById("hbug-report-config").textContent);
+  const deployment = window.HumanBugDeployment || {};
+  const publicBaseUrl = String(deployment.publicBaseUrl || "");
+  const savedResult = (() => {
+    try { return JSON.parse(sessionStorage.getItem("humanBug.result.v1") || "null"); }
+    catch { return null; }
+  })();
+  let inviteUrl = "";
+  if (publicBaseUrl && savedResult && window.HBUGShare) {
+    try { inviteUrl = window.HBUGShare.createInviteUrl(savedResult, publicBaseUrl); }
+    catch (error) { console.warn("无法生成合盘邀请链接", error); }
+  }
+  window.HumanBugReportActionsConfig = {
+    ...profile,
+    reportUrl: publicBaseUrl ? new URL(profile.reportPath, publicBaseUrl).href : "",
+    homeUrl: inviteUrl,
+    inviteQr: deployment.inviteQr || null,
+    inviteCardImage: window.HumanBugInvitationCard || "../assets/report-actions/assets/invite-card.png"
+  };
+})();</script>
+<script>(() => {
+  "use strict";
+  let sequence = 0;
+  const labels = {
+    report: ["BUG报告传输", "检测完成，允许向其他人类传输。", "保存报告图片", "复制报告链接"],
+    invite: ["好友合盘邀请", "邀请好友完成同一套人类BUG测试，解锁你们的双人磁场共振报告。", "复制合盘邀请链接", "保存合盘邀请卡"]
+  };
+  const themeKeys = {paper:"paper", ink:"ink", accent:"accent", yellow:"yellow", shadow:"shadow"};
+
+  function publicUrl(value) {
+    try {
+      const url = new URL(value);
+      const name = url.hostname.toLowerCase();
+      if (url.protocol === "https:" && name.includes(".") &&
+          !/^(\d+\.){3}\d+$/.test(name) &&
+          !/\.(test|example|invalid|local|localhost|internal)$/.test(name) &&
+          !url.username && !url.password) return url.href;
+    } catch {}
+    return "";
+  }
+
+  function imageSource(source) {
+    if (source instanceof HTMLImageElement) return source.decode().then(() => source);
+    if (typeof source !== "string" || !source) return Promise.reject(new Error("缺少图片素材"));
+    const image = new Image();
+    const url = new URL(source, document.baseURI);
+    if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) image.crossOrigin = "anonymous";
+    image.src = url.href;
+    return image.decode().then(() => image);
+  }
+
+  function reportPosition(character, sheet) {
+    const parent = character.offsetParent;
+    if (!parent || !sheet.offsetWidth || !sheet.offsetHeight) throw new Error("无法读取角色图层位置");
+    const bounds = parent.getBoundingClientRect();
+    const style = getComputedStyle(character);
+    // CSS layout values exclude the hop transform.
+    return {
+      x: Math.round((parseFloat(style.left) + bounds.left - sheet.getBoundingClientRect().left) * sheet.naturalWidth / sheet.offsetWidth),
+      y: Math.round((parseFloat(style.top) + bounds.top - sheet.getBoundingClientRect().top) * sheet.naturalHeight / sheet.offsetHeight),
+      width: Math.round(parseFloat(style.width) * sheet.naturalWidth / sheet.offsetWidth),
+      height: Math.round(parseFloat(style.height) * sheet.naturalHeight / sheet.offsetHeight)
+    };
+  }
+
+  function pngBlob(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("无法生成 PNG")), "image/png");
+    });
+  }
+
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function attach(root, config) {
+    const sheet = root.querySelector("[data-hbug-report-image]");
+    const character = root.querySelector("[data-hbug-character-image]");
+    const triggers = [...root.querySelectorAll("button[data-hbug-action]")].filter(button => Object.hasOwn(labels, button.dataset.hbugAction));
+    if (!triggers.length) return;
+    const urls = {report:publicUrl(config.reportUrl), invite:publicUrl(config.homeUrl)};
+    const titleId = "hbug-actions-title-" + ++sequence;
+    const dialog = document.createElement("dialog");
+    dialog.className = "hbug-actions-dialog";
+    dialog.setAttribute("aria-labelledby", titleId);
+    dialog.innerHTML = `
+      <header class="hbug-actions-head">
+        <h2 class="hbug-actions-title" id="${titleId}"></h2>
+        <button class="hbug-actions-close" type="button" aria-label="关闭弹窗" autofocus>×</button>
+      </header>
+      <div class="hbug-actions-content">
+        <div class="hbug-actions-preview"><canvas class="hbug-actions-canvas" role="img" hidden></canvas></div>
+        <p class="hbug-actions-meta"></p>
+        <p class="hbug-actions-description"></p>
+        <div class="hbug-actions-buttons">
+          <button class="hbug-actions-command hbug-actions-command--primary" type="button"></button>
+          <button class="hbug-actions-command" type="button"></button>
+          <button class="hbug-actions-command hbug-actions-command--native" type="button" hidden>系统分享</button>
+        </div>
+        <p class="hbug-actions-note" hidden></p>
+        <input class="hbug-actions-manual" type="url" aria-label="手动复制链接" readonly hidden>
+        <p class="hbug-actions-status" role="status" aria-live="polite"></p>
+      </div>`;
+    for (const key of Object.keys(themeKeys)) {
+      const color = config.theme?.[key];
+      if (color && CSS.supports("color", color)) dialog.style.setProperty("--hbug-" + themeKeys[key], color);
+    }
+    document.body.append(dialog);
+    const find = selector => dialog.querySelector(".hbug-actions-" + selector);
+    const close = find("close");
+    const canvas = find("canvas");
+    const status = find("status");
+    const note = find("note");
+    const manual = find("manual");
+    const [primary, secondary, native] = dialog.querySelectorAll(".hbug-actions-command");
+    const context = canvas.getContext("2d");
+    let active = null;
+    let timer;
+    let backdropPress = false;
+
+    function feedback(state, message, error = false) {
+      if (active !== state) return;
+      clearTimeout(timer);
+      status.toggleAttribute("data-error", error);
+      status.textContent = message;
+      if (message && !error) timer = setTimeout(() => { status.textContent = ""; }, 2000);
+    }
+
+    async function render(state) {
+      if (state.kind === "report") {
+        const [base, role] = await Promise.all([
+          imageSource(config.reportImage || sheet), imageSource(config.characterImage || character)
+        ]);
+        if (active !== state) return;
+        const position = config.characterPosition || reportPosition(character, sheet);
+        canvas.width = base.naturalWidth;
+        canvas.height = base.naturalHeight;
+        canvas.style.aspectRatio = canvas.width + " / " + canvas.height;
+        context.drawImage(base, 0, 0);
+        context.drawImage(role, position.x, position.y, position.width, position.height);
+      } else {
+        const card = await imageSource(config.inviteCardImage);
+        let qr;
+        if (urls.invite && publicUrl(config.inviteQr?.url) === urls.invite) {
+          try { qr = await imageSource(config.inviteQr.image); }
+          catch { if (active === state) { note.hidden = false; note.textContent = "邀请卡二维码加载失败，仍可复制合盘邀请链接。"; } }
+        }
+        if (active !== state) return;
+        canvas.width = 1080;
+        canvas.height = 1440;
+        canvas.style.aspectRatio = "3 / 4";
+        context.drawImage(card, 0, 0, canvas.width, canvas.height);
+        if (qr) {
+          context.fillStyle = "#fffae8";
+          context.fillRect(737, 1050, 245, 245);
+          context.imageSmoothingEnabled = false;
+          context.drawImage(qr, 737, 1050, 245, 245);
+        }
+      }
+      canvas.hidden = false;
+      state.ready = true;
+    }
+
+    function show(kind, trigger) {
+      if (active || document.querySelector(".hbug-actions-dialog[open]")) return;
+      const rootStyle = document.documentElement.style;
+      const state = {kind, trigger, x:window.scrollX, y:window.scrollY,
+        overflow:rootStyle.overflow, margin:document.body.style.marginRight, ready:false, saving:false};
+      active = state;
+      const [heading, copy, mainLabel, otherLabel] = labels[kind];
+      find("title").textContent = heading;
+      find("description").textContent = copy;
+      find("meta").hidden = kind === "invite";
+      find("meta").textContent = "BUG " + config.bugId + " · " + config.bugName;
+      primary.textContent = mainLabel;
+      secondary.textContent = otherLabel;
+      native.hidden = kind !== "report" || !urls.report || typeof navigator.share !== "function";
+      note.textContent = kind === "report" ? (urls.report ? "" : "正式报告链接待配置，图片可以直接保存。")
+        : (urls.invite ? (publicUrl(config.inviteQr?.url) === urls.invite && config.inviteQr?.image ? "" : "邀请卡二维码暂未配置，可直接复制链接。") : "请先完成自己的30道题并打开个人报告，再发起好友合盘邀请。");
+      note.hidden = !note.textContent;
+      manual.hidden = true;
+      canvas.hidden = true;
+      canvas.className = "hbug-actions-canvas hbug-actions-canvas--" + kind;
+      canvas.setAttribute("aria-label", kind === "report" ? config.bugName + "完整诊断报告预览" : "好友合盘邀请卡预览");
+      feedback(state, "");
+      const gap = window.innerWidth - document.documentElement.clientWidth;
+      if (gap > 0) document.body.style.marginRight = (parseFloat(getComputedStyle(document.body).marginRight) + gap) + "px";
+      rootStyle.overflow = "hidden";
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      render(state).catch(() => feedback(state, "图片预览加载失败，请检查报告或邀请卡素材。", true));
+    }
+
+    function dismiss() {
+      if (!active) return;
+      const {trigger, x, y, overflow, margin} = active;
+      active = null;
+      clearTimeout(timer);
+      dialog.close();
+      document.documentElement.style.overflow = overflow;
+      document.body.style.marginRight = margin;
+      trigger.focus({preventScroll:true});
+      window.scrollTo({left:x, top:y, behavior:"instant"});
+    }
+
+    async function copyLink(state) {
+      const url = urls[state.kind];
+      if (!url) {
+        feedback(state, "请先完成自己的30道题并打开个人报告，再生成合盘邀请链接。", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        if (active !== state) return;
+        manual.value = url;
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+        feedback(state, "浏览器限制了自动复制，请手动复制已选中的链接。", true);
+        return;
+      }
+      feedback(state, state.kind === "report" ? "链接已复制" : "合盘邀请链接已复制");
+    }
+
+    async function saveImage(state) {
+      if (state.saving) return;
+      if (!state.ready) {
+        feedback(state, "图片尚未就绪，请等待预览加载后重试。", true);
+        return;
+      }
+      state.saving = true;
+      try {
+        const blob = await pngBlob(canvas);
+        if (active !== state) return;
+        const name = state.kind === "report"
+          ? ("人类BUG诊断报告-" + config.bugId + "-" + config.bugName).replace(/[\\/:*?"<>|]/g, "_")
+          : "人类BUG好友合盘邀请卡";
+        download(blob, name + ".png");
+        feedback(state, "已发起图片保存，请查看浏览器下载记录。");
+      } catch {
+        feedback(state, "无法导出图片，请检查素材是否允许在当前页面导出。", true);
+      } finally {
+        state.saving = false;
+      }
+    }
+
+    function outside(event) {
+      const bounds = dialog.getBoundingClientRect();
+      return event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom;
+    }
+
+    for (const trigger of triggers) {
+      trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.addEventListener("click", () => show(trigger.dataset.hbugAction, trigger));
+    }
+    close.addEventListener("click", dismiss);
+    dialog.addEventListener("cancel", event => { event.preventDefault(); dismiss(); });
+    dialog.addEventListener("pointerdown", event => { backdropPress = event.target === dialog && outside(event); });
+    dialog.addEventListener("click", event => {
+      if (backdropPress && event.target === dialog && outside(event)) dismiss();
+      backdropPress = false;
+    });
+    primary.addEventListener("click", () => active && (active.kind === "report" ? saveImage(active) : copyLink(active)));
+    secondary.addEventListener("click", () => active && (active.kind === "report" ? copyLink(active) : saveImage(active)));
+    native.addEventListener("click", async () => {
+      const state = active;
+      if (!state) return;
+      try {
+        await navigator.share({title:config.bugName + " · 人类BUG诊断报告", url:urls.report});
+      } catch (error) {
+        if (error.name !== "AbortError") feedback(state, "系统分享未完成，可改用复制链接或保存图片。", true);
+      }
+    });
+  }
+
+  window.HumanBugReportActions = {attach};
+  const root = document.querySelector("[data-hbug-report]");
+  if (root && window.HumanBugReportActionsConfig) attach(root, window.HumanBugReportActionsConfig);
+})();
+</script>
+</html>

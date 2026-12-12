@@ -1,0 +1,472 @@
+<!doctype html><script src="assets/js/site-runtime.js"></script><script src="assets/js/hbug-share.js"></script>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>人类BUG · 电话监视器</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { width:100%; min-height:100%; margin:0; overflow-x:hidden; background:#fff; }
+  body { font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif; }
+  .viewport {
+    min-height:calc(100svh - min(12.5vw, 20dvh));
+    display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff;
+  }
+  .scene {
+    position:relative;
+    width:min(115vw, calc(100svh * 1.777896 * 1.15));
+    flex:none;
+    aspect-ratio:1672 / 941;
+    overflow:hidden;
+    background:#fff;
+    isolation:isolate;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  .layer { position:absolute; display:block; max-width:none; height:auto; pointer-events:none; }
+  .monitor-body {
+    left:9.9282%; top:8.9277%; width:80.2033%; height:83.3156%; z-index:3;
+  }
+  .screen-media, .screen-controls {
+    position:absolute; left:19.5144%; top:18.66%; width:59.8947%; height:47.8023%;
+  }
+  .screen-media { z-index:2; background:#0b0a08; overflow:hidden; }
+  .screen-media video, .screen-controls {
+    position:absolute; left:22.4880%; top:23.4857%; width:54.5455%; height:38.1510%;
+  }
+  .screen-media video {
+    left:4.9647%; top:10.0951%; width:91.0690%; height:79.8099%;
+    object-fit:fill; display:block;
+  }
+  .screen-controls { z-index:4; pointer-events:none; container-type:inline-size; }
+  .start-test {
+    position:absolute; left:38.48%; top:70.15%; width:12.2%; height:8.35%;
+    min-height:0; padding:0; border:0; border-radius:999px;
+    background:#9e482b; color:#fff8ed; cursor:pointer; pointer-events:auto;
+    font:700 1.4cqw/1 system-ui,"Microsoft YaHei",sans-serif;
+    transition:transform .16s ease, background .16s ease, box-shadow .16s ease;
+    touch-action:manipulation;
+  }
+  .start-test:hover, .start-test:focus-visible {
+    transform:translateY(-2px); background:#bd5b36; box-shadow:0 0 14px #f599596e;
+  }
+  .start-test:active { transform:scale(.94); background:#863a23; }
+  .start-test:focus-visible { outline:2px solid #fff4d9; outline-offset:2px; }
+    [hidden],   [hidden] { display:none !important; }
+  .phone-button {
+    position:absolute; left:75.8971%; top:-2.5505%; width:7.2370%; height:83.7407%;
+    z-index:5; margin:0; padding:0; border:0; background:transparent; cursor:pointer;
+    transform:translateY(0); transform-origin:top center; touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent; will-change:transform;
+  }
+  .phone-button img { width:100%; height:100%; display:block; object-fit:fill; pointer-events:none; }
+  .phone-button:focus-visible { outline:2px dashed rgba(190,30,30,.75); outline-offset:5px; border-radius:10px; }
+  .toast {
+    position:fixed; left:50%; bottom:18px; transform:translate(-50%,10px);
+    padding:8px 13px; color:#fff; background:rgba(20,25,30,.78); border-radius:8px;
+    font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; z-index:20;
+  }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition:none; } }
+  .tube {
+    position:absolute; left:4.9647%; top:10.0951%; width:91.0690%; height:79.8099%;
+    overflow:hidden;
+  }
+  .screen-media .tube video { inset:0; width:100%; height:100%; }
+  .snow, .snow-shading {
+    position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+  }
+  .snow { background:#242829; image-rendering:pixelated; }
+  .snow-shading {
+    background:repeating-linear-gradient(180deg, transparent 0 2px, #070a0b44 2px 3px),
+      radial-gradient(ellipse, transparent 32%, #0a0b0bc2 100%);
+  }
+  .intro-subtitle { position:absolute; inset:0; pointer-events:none; }
+  .intro-subtitle::after {
+    content:""; position:absolute; inset:97% 0 0; background:#000;
+  }
+  .intro-subtitle img {
+    position:absolute; left:27.5521%; width:43.8542%; bottom:7%; height:auto;
+  }
+  .ring-waves {
+    position:absolute; z-index:4; left:79.65%; top:49%; width:6.5%; aspect-ratio:1;
+    transform:translate(-50%,-50%); pointer-events:none;
+  }
+  .ring-waves span {
+    position:absolute; inset:0; border:2px solid #ff743e; border-radius:50%;
+    box-shadow:0 0 8px #f54532b0; opacity:0;
+    animation:ring-wave 2.2s ease-out infinite;
+  }
+  .ring-waves span:nth-child(2) { animation-delay:.15s; }
+  .ring-waves span:nth-child(3) { animation-delay:.3s; }
+  @keyframes ring-wave {
+    0% { opacity:.9; transform:scale(.78); }
+    42%, 100% { opacity:0; transform:scale(1.78); }
+  }
+  .answer-call {
+    position:absolute; z-index:6; left:84.6%; top:56%;
+    padding:.48em .85em; border:0; border-radius:999px;
+    font:650 clamp(11px,1.1vw,17px)/1.25 system-ui,"Microsoft YaHei",sans-serif;
+    white-space:nowrap; cursor:pointer; color:#fff; background:#ad281a;
+    box-shadow:0 0 0 1px #fff7, 0 3px 12px #47110e35;
+    animation:answer-in .45s ease-out both;
+  }
+  .answer-call:hover { background:#cf3a25; }
+  .answer-call:active { transform:scale(.95); }
+  .answer-call:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  @keyframes answer-in { from { opacity:0; } to { opacity:1; } }
+  @media (prefers-reduced-motion:reduce) {
+    .ring-waves span { animation:none; opacity:.65; }
+    .ring-waves span:nth-child(2) { transform:scale(1.26); opacity:.35; }
+    .ring-waves span:nth-child(3) { transform:scale(1.53); opacity:.2; }
+    .answer-call { animation:none; }
+    .start-test { transition:none; }
+  }
+</style>
+<style>
+#bug-top-navigation {
+  position: relative;
+  width: min(100vw, 160dvh);
+  margin-inline: auto;
+  overflow: clip;
+}
+#bug-top-navigation .navigation-background {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+#bug-top-navigation .navigation-controls {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1440 / 900;
+}
+#bug-top-navigation button{border:0;padding:0;cursor:pointer;background:transparent}
+#bug-top-navigation .nav{position:absolute;top:10.72%;height:3.25%;transform:translate(-50%,-50%);border-radius:999px;color:#4d4d4d;transition:background .18s,color .18s,box-shadow .18s;display:grid;place-items:center}
+#bug-top-navigation .nav span{width:var(--glyph-width);height:92%;background:currentColor;mask:var(--glyph) center/100% 100% no-repeat;-webkit-mask:var(--glyph) center/100% 100% no-repeat}
+#bug-top-navigation .nav.active{background:#ff551c;color:white;box-shadow:0 0 9px #ff551c88}
+#bug-top-navigation .nav:focus-visible{outline:2px solid #ff551c;outline-offset:3px}
+@media(prefers-reduced-motion:reduce) {
+  #bug-top-navigation .nav {transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="intro">
+<nav id="bug-top-navigation" aria-label="顶部导航">
+<img class="navigation-background" width="2880" height="360" alt="Alien Bug Testing · Human Observation Project" src="assets/embedded/3079f3fe1f07cb035062.png">
+<div class="navigation-controls">
+<button class="nav " aria-pressed="false" aria-label="首页" style="left:36.90972222222222%;width:4.930555555555555%;--glyph-width:60.56338028169014%;--glyph:url(assets/embedded/7324c4a29992f4e9c5f3.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="测试题目" style="left:45.208333333333336%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/6d7a108d8bac91ea3960.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="档案馆" style="left:54.23611111111111%;width:6.527777777777778%;--glyph-width:70.2127659574468%;--glyph:url(assets/embedded/2fd211ad94c0298ca87c.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="关于我们" style="left:63.263888888888886%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/71476301b9278d763c60.png)"><span></span></button>
+</div>
+</nav>
+<div class="viewport">
+  <main class="scene" id="scene" aria-label="可交互监视器">
+    <div class="screen-media">
+      <div class="tube">
+        <video id="screenVideo" playsinline preload="auto" aria-label="外星人开场动画"></video>
+        <div id="openingSubtitle" class="intro-subtitle" aria-hidden="true" hidden>
+          <img alt="" src="assets/embedded/19d8b1565f325cf78f34.png">
+        </div>
+      </div>
+      <canvas id="snow" class="snow" width="512" height="200" aria-hidden="true"></canvas>
+      <div id="snowShading" class="snow-shading" aria-hidden="true"></div>
+    </div>
+    <!-- PSD 图层：图层 1，原监视器主体；屏幕开口由原图透明区域保留。 -->
+    <img class="layer monitor-body" src="assets/embedded/2f56b31ba9108592af8e.png" alt="" draggable="false" />
+    <div class="screen-controls">
+      <button class="start-test" id="startTest" type="button" hidden>开始测试</button>
+    </div>
+    <div class="ring-waves" id="ringWaves" aria-hidden="true"><span></span><span></span><span></span></div>
+    <button class="answer-call" id="answerCall" type="button" hidden>接听</button>
+    <!-- PSD 图层：图层 4，电话与电话线作为整体；待机轻震，点击控制播放/暂停。 -->
+    <button class="phone-button" id="phoneButton" type="button" aria-label="电话播放/暂停" title="点击电话播放或暂停">
+      <img src="assets/embedded/64dd0e3874b8bc4f8f5e.png" alt="" draggable="false" />
+    </button>
+  </main>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const phone = document.getElementById('phoneButton');
+  const video = document.getElementById('screenVideo');
+  const toast = document.getElementById('toast');
+
+  let mode = 'idle'; // idle = 电话震动；playing = 视频播放中
+  let vibrationAnimation = null;
+  let pressAnimation = null;
+  let playToken = 0;
+  let toastTimer = null;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function notify(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  function cancelPhoneMotion() {
+    if (vibrationAnimation) {
+      vibrationAnimation.cancel();
+      vibrationAnimation = null;
+    }
+    if (pressAnimation) {
+      pressAnimation.cancel();
+      pressAnimation = null;
+    }
+    phone.style.transform = 'translateY(0px)';
+  }
+
+  // 待机状态：电话以顶部为轴左右轻微摆动，连续摆几下后停约 1.6 秒，再重复。
+  // 摆幅控制在 ±0.85°，不改变电话尺寸，也不产生明显位移。
+  function startVibration() {
+    cancelPhoneMotion();
+    if (reduceMotion.matches) return;
+    const frames = [
+      { transform: 'rotate(0deg)', offset: 0 },
+      { transform: 'rotate(-0.85deg)', offset: 0.04 },
+      { transform: 'rotate(0.85deg)', offset: 0.08 },
+      { transform: 'rotate(-0.85deg)', offset: 0.12 },
+      { transform: 'rotate(0.85deg)', offset: 0.16 },
+      { transform: 'rotate(-0.85deg)', offset: 0.20 },
+      { transform: 'rotate(0.85deg)', offset: 0.24 },
+      { transform: 'rotate(0deg)', offset: 0.30 },
+      { transform: 'rotate(0deg)', offset: 1 }
+    ];
+    vibrationAnimation = phone.animate(frames, {
+      duration: 2200,
+      iterations: Infinity,
+      easing: 'linear',
+      fill: 'both'
+    });
+  }
+
+  // 点击反馈：轻轻向下拉一下，再回到原位。结束后按当前状态决定是否继续震动。
+  function pressPhone(onFinish) {
+    cancelPhoneMotion();
+    if (reduceMotion.matches) {
+      onFinish?.();
+      return;
+    }
+    pressAnimation = phone.animate([
+      { transform: 'translateY(0px)', offset: 0 },
+      { transform: 'translateY(8px)', offset: 0.38, easing: 'cubic-bezier(.28,.04,.62,.36)' },
+      { transform: 'translateY(-1.5px)', offset: 0.72, easing: 'cubic-bezier(.18,.72,.25,1)' },
+      { transform: 'translateY(0px)', offset: 1 }
+    ], { duration: 300, iterations: 1, fill: 'none' });
+    pressAnimation.onfinish = () => {
+      phone.style.transform = 'translateY(0px)';
+      pressAnimation = null;
+      if (typeof onFinish === 'function') onFinish();
+    };
+  }
+
+  const startTest = document.getElementById('startTest');
+  const answer = document.getElementById('answerCall');
+  const waves = document.getElementById('ringWaves');
+  const subtitle = document.getElementById('openingSubtitle');
+  const snow = document.getElementById('snow');
+  const shading = document.getElementById('snowShading');
+  const raster = snow.getContext('2d');
+  const grain = raster.createImageData(snow.width, snow.height);
+  const ringPeriod = 2200;
+  let ringing = true;
+  let grainTimer;
+  let ringTimer;
+  let audio;
+  let tone;
+  video.src = new URL('assets/video/intro.mp4', document.baseURI).href;
+
+  function paintSnow() {
+    for (let index = 0; index < grain.data.length; index += 4) {
+      const brightness = 32 + Math.random() * 158;
+      grain.data[index] = brightness;
+      grain.data[index + 1] = brightness;
+      grain.data[index + 2] = brightness;
+      grain.data[index + 3] = 255;
+    }
+    raster.putImageData(grain, 0, 0);
+  }
+
+  function ring() {
+    if (!ringing || audio?.state !== 'running' || document.hidden) return;
+    const now = audio.currentTime;
+    const envelope = audio.createGain();
+    envelope.gain.value = 0;
+    envelope.connect(audio.destination);
+    for (const offset of [0, .32]) {
+      const at = now + offset;
+      envelope.gain.setValueAtTime(0, at);
+      envelope.gain.linearRampToValueAtTime(.12, at + .016);
+      envelope.gain.exponentialRampToValueAtTime(.024, at + .22);
+      envelope.gain.linearRampToValueAtTime(0, at + .26);
+    }
+    const bells = [620, 847, 1280].map((frequency, index) => {
+      const oscillator = audio.createOscillator();
+      const volume = audio.createGain();
+      oscillator.frequency.value = frequency;
+      volume.gain.value = [1, .63, .19][index];
+      oscillator.connect(volume).connect(envelope);
+      oscillator.start(now);
+      oscillator.stop(now + .59);
+      return oscillator;
+    });
+    tone = {envelope, bells};
+    bells[0].onended = () => {
+      envelope.disconnect();
+      if (tone?.envelope === envelope) tone = null;
+    };
+  }
+
+  function enableRingAudio() {
+    if (!ringing) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    if (audio.state !== 'running') {
+      audio.resume().then(() => {
+        if (!ringing || tone) return;
+        ring();
+        clearInterval(ringTimer);
+        ringTimer = setInterval(ring, ringPeriod);
+      }).catch(() => {});
+    }
+  }
+
+  function endIncomingCall() {
+    ringing = false;
+    clearInterval(grainTimer);
+    clearInterval(ringTimer);
+    snow.hidden = shading.hidden = waves.hidden = answer.hidden = true;
+    if (tone) {
+      tone.envelope.disconnect();
+      tone = null;
+    }
+  }
+
+  function syncVideoOverlays(time = video.currentTime) {
+    // Replace only the two burned-in captions in the opening scene.
+    subtitle.hidden = time < 17 / 30 || time >= 6;
+    startTest.hidden = time < 16.10 && !video.ended;
+  }
+
+  if ('requestVideoFrameCallback' in video) {
+    const syncFrame = (_now, frame) => {
+      syncVideoOverlays(frame.mediaTime);
+      video.requestVideoFrameCallback(syncFrame);
+    };
+    video.requestVideoFrameCallback(syncFrame);
+  }
+  video.addEventListener('timeupdate', () => syncVideoOverlays());
+  video.addEventListener('seeked', () => syncVideoOverlays());
+  video.addEventListener('ended', () => {
+    mode = 'idle';
+    syncVideoOverlays();
+  });
+
+  async function togglePhonePlayback() {
+    const token = ++playToken;
+    if (mode === 'playing') {
+      mode = 'idle';
+      video.pause();
+      pressPhone();
+      return;
+    }
+    endIncomingCall();
+    if (video.ended) {
+      video.currentTime = 0;
+      startTest.hidden = true;
+    }
+    mode = 'playing';
+    pressPhone();
+    try {
+      await video.play();
+    } catch {
+      if (token !== playToken) return;
+      mode = 'idle';
+      notify('视频无法播放，请再点击一次电话');
+    }
+  }
+
+  phone.addEventListener('click', togglePhonePlayback);
+  answer.addEventListener('click', togglePhonePlayback);
+  startTest.addEventListener('click', () => {
+    if (reduceMotion.matches) { offline.assign('测试题.html'); return; }
+    startTest.disabled = true;
+    startTest.animate([
+      {transform:'scale(.95)', boxShadow:'0 0 5px #ffb878'},
+      {transform:'scale(1)', boxShadow:'0 0 18px #ffb878a0'},
+      {transform:'scale(1)', boxShadow:'0 0 0 transparent'}
+    ], {duration:420, easing:'ease-out'}).finished.then(() => {
+      startTest.disabled = false;
+      offline.assign('测试题.html');
+    }, () => { startTest.disabled = false; });
+
+  });
+
+  function unlockOnInteraction(event) {
+    if (event.target.closest?.('#phoneButton, #answerCall') || !ringing) return;
+    enableRingAudio();
+  }
+  document.addEventListener('pointerdown', unlockOnInteraction);
+  document.addEventListener('keydown', unlockOnInteraction);
+  startVibration();
+  paintSnow();
+  if (!reduceMotion.matches) grainTimer = setInterval(paintSnow, 83);
+  ring();
+  ringTimer = setInterval(ring, ringPeriod);
+  setTimeout(() => {
+    if (!ringing) return;
+    answer.hidden = false;
+    if (audio?.state !== 'running') notify('点击监视器开启铃声，或点击电话接听');
+  }, 2000);
+
+  const navItems = [...document.querySelectorAll('.nav')];
+  navItems.forEach(item => item.addEventListener('click', () => navItems.forEach(nav => {
+    nav.classList.toggle('active', nav === item);
+    nav.setAttribute('aria-pressed', String(nav === item));
+  })));
+})();
+</script>
+</body>
+<script>(() => {
+  const pages = new Map([
+    ["首页","首页.html"], ["测试题目","测试题.html"],
+    ["档案馆","档案馆.html"], ["关于我们","关于我们.html"]
+  ]);
+  const controls = [...document.querySelectorAll("button.nav, button.nav-item")];
+  const selected = controls.find(button => button.classList.contains("active"));
+  controls.forEach(button => {
+    const path = pages.get(button.getAttribute("aria-label"));
+    if (path) button.addEventListener("click", () => {
+      if (path !== offline.path) offline.assign(path);
+    });
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    controls.forEach(button => {
+      button.classList.toggle("active", button === selected);
+      button.setAttribute("aria-pressed", String(button === selected));
+    });
+  });
+  const start = document.querySelector('.start[aria-label="开始测试"]');
+  start?.addEventListener("click", () => {
+    if (start.disabled) return;
+    start.disabled = true;
+    const go = () => {
+      start.disabled = false;
+      offline.assign("电话监视器.html");
+    };
+    const pulse = start.getAnimations().find(animation => animation.animationName === "pulse");
+    if (pulse) pulse.finished.then(go, go);
+    else go();
+  });
+})();
+</script>
+</html>

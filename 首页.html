@@ -1,0 +1,41 @@
+<!doctype html><script src="assets/js/site-runtime.js"></script><script src="assets/js/hbug-share.js"></script><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>外星人 BUG 测试</title><style>
+*{box-sizing:border-box}body{margin:0;background:white;min-height:100dvh;display:grid;place-items:center;overflow:hidden}main{position:relative;width:min(100vw,160dvh);aspect-ratio:1440/900;isolation:isolate}.bg{width:100%;height:100%;display:block;pointer-events:none}.piece{position:absolute;perspective:700px;pointer-events:none}.piece .panel{position:relative;width:100%;height:100%;transform-origin:50% 0%;backface-visibility:hidden;transition:transform .3s cubic-bezier(.25,.65,.35,1),filter .3s cubic-bezier(.25,.65,.35,1)}.tile{position:absolute;top:0;height:100%}.tile img{width:100%;height:100%;display:block}.hit{position:absolute;left:26.35%;top:16.27%;width:61.5%;height:21.48%;cursor:default}.start{position:absolute;left:33.16%;top:54.16%;width:13.77%;height:8.05%;border:0;background:transparent;border-radius:999px;cursor:pointer;transition:box-shadow .35s}.start.lit{box-shadow:0 0 12px 4px #ff682d99,0 0 30px 10px #ff682d55}.start.pulse{animation:pulse .7s ease-out}@keyframes pulse{0%{box-shadow:0 0 0 0 #ff682d99}45%{box-shadow:0 0 24px 15px #ff682d88}100%{box-shadow:0 0 12px 4px #ff682d99,0 0 30px 10px #ff682d55}}.start:focus-visible{outline:2px solid #f45c25;outline-offset:5px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.hit{left:26.38888889%;top:18.88888889%;width:61.80555556%;height:19.44444444%}.start{left:32.98611111%;top:53.22222222%;width:13.88888889%;height:7.44444444%}.nav-item{position:absolute;z-index:5;border:0;border-radius:999px;background:transparent;color:#4d4d4d;cursor:pointer;padding:0;display:grid;place-items:center;transition:background .22s,color .22s,box-shadow .22s}.nav-item span{display:block;background:currentColor;mask-size:100% 100%;-webkit-mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;pointer-events:none}.nav-item.active{background:#f45a24;color:white;box-shadow:0 0 8px #f45a2470}.nav-item:focus-visible{outline:2px solid #f45a24;outline-offset:3px}</style></head><body><main aria-label="外星人 BUG 测试"><img class="bg" src="assets/embedded/a2cba69386e2f157a5d8.png" alt="原稿封面"><div class="piece" data-title="外" style="left:26.38888889%;top:18.88888889%;width:7.50000000%;height:19.44444444%"><div class="panel"><div class="tile" style="left:0;width:100%"><img src="assets/embedded/4875ebd0fab2847988aa.png" alt=""></div></div></div><div class="piece" data-title="星" style="left:33.88888889%;top:18.88888889%;width:7.22222222%;height:19.44444444%"><div class="panel"><div class="tile" style="left:0;width:100%"><img src="assets/embedded/dc2d845c7a5b79793755.png" alt=""></div></div></div><div class="piece" data-title="人" style="left:41.11111111%;top:18.88888889%;width:6.80555556%;height:19.44444444%"><div class="panel"><div class="tile" style="left:0;width:100%"><img src="assets/embedded/406329c440f82da02d68.png" alt=""></div></div></div><div class="piece" data-title="BUG" style="left:47.91666667%;top:18.88888889%;width:20.27777778%;height:19.44444444%"><div class="panel"><div class="tile" style="left:0;width:100%"><img src="assets/embedded/e0f10e4d0f0b1acca620.png" alt=""></div></div></div><div class="piece" data-title="测试" style="left:68.19444444%;top:18.88888889%;width:20.00000000%;height:19.44444444%"><div class="panel"><div class="tile" style="left:0;width:100%"><img src="assets/embedded/b8710954b8a76ac0034d.png" alt=""></div></div></div><div class="hit" aria-label="外星人BUG测试"></div><button class="start" aria-label="开始测试" aria-pressed="false"></button><nav aria-label="顶部导览"><button type="button" class="nav-item active" style="left:34.16666667%;top:7.00000000%;width:5.55555556%;height:3.33333333%" aria-pressed="true" aria-label="首页"><span style="width:58.75000%;height:80%;mask-image:url(assets/embedded/3a8a3664186b26f2cf2d.png);-webkit-mask-image:url(assets/embedded/3a8a3664186b26f2cf2d.png)"></span></button><button type="button" class="nav-item" style="left:41.18055556%;top:7.00000000%;width:8.05555556%;height:3.33333333%" aria-pressed="false" aria-label="测试题目"><span style="width:77.58621%;height:80%;mask-image:url(assets/embedded/589e3cde485558cefef5.png);-webkit-mask-image:url(assets/embedded/589e3cde485558cefef5.png)"></span></button><button type="button" class="nav-item" style="left:50.93750000%;top:7.00000000%;width:6.59722222%;height:3.33333333%" aria-pressed="false" aria-label="档案馆"><span style="width:72.63158%;height:80%;mask-image:url(assets/embedded/f36547c9411fdfdbccd8.png);-webkit-mask-image:url(assets/embedded/f36547c9411fdfdbccd8.png)"></span></button><button type="button" class="nav-item" style="left:59.16666667%;top:7.00000000%;width:8.05555556%;height:3.33333333%" aria-pressed="false" aria-label="关于我们"><span style="width:77.58621%;height:80%;mask-image:url(assets/embedded/b4ee9130b7a8820c073e.png);-webkit-mask-image:url(assets/embedded/b4ee9130b7a8820c073e.png)"></span></button></nav></main><script>
+const pieces=[...document.querySelectorAll('.piece')],hit=document.querySelector('.hit'),btn=document.querySelector('.start'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let intro=true;
+function enter(){if(reduce){intro=false;return}const anim=pieces.map((p,i)=>p.firstElementChild.animate([{transform:'rotateX(-92deg)',opacity:0,filter:'brightness(.55)'},{transform:'rotateX(0deg)',opacity:1,filter:'brightness(1)'}],{duration:1500,delay:150+i*236.25,easing:'cubic-bezier(.22,.65,.32,1)',fill:'backwards'}));Promise.all(anim.map(a=>a.finished.catch(()=>{}))).then(()=>intro=false)}
+hit.addEventListener('pointermove',e=>{if(intro||reduce)return;const radius=hit.getBoundingClientRect().width*.14;pieces.forEach(p=>{const r=p.getBoundingClientRect();let v=Math.max(0,1-Math.hypot(Math.max(0,r.left-e.clientX,e.clientX-r.right),e.clientY-r.top-r.height/2)/radius);v=v*v*(3-2*v);p.firstElementChild.style.transform=`rotateX(${-45*v}deg)`;p.firstElementChild.style.filter=`brightness(${1-.25*v})`})});hit.addEventListener('pointerleave',()=>pieces.forEach(p=>{p.firstElementChild.style.transform='';p.firstElementChild.style.filter=''}));btn.addEventListener('click',()=>{btn.classList.add('lit');btn.classList.remove('pulse');void btn.offsetWidth;btn.classList.add('pulse');btn.setAttribute('aria-pressed','true')});enter();
+
+const navItems=[...document.querySelectorAll(".nav-item")];navItems.forEach(item=>item.addEventListener("click",()=>navItems.forEach(n=>{const active=n===item;n.classList.toggle("active",active);n.setAttribute("aria-pressed",String(active));})));</script><script>(() => {
+  const pages = new Map([
+    ["首页","首页.html"], ["测试题目","测试题.html"],
+    ["档案馆","档案馆.html"], ["关于我们","关于我们.html"]
+  ]);
+  const controls = [...document.querySelectorAll("button.nav, button.nav-item")];
+  const selected = controls.find(button => button.classList.contains("active"));
+  controls.forEach(button => {
+    const path = pages.get(button.getAttribute("aria-label"));
+    if (path) button.addEventListener("click", () => {
+      if (path !== offline.path) offline.assign(path);
+    });
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    controls.forEach(button => {
+      button.classList.toggle("active", button === selected);
+      button.setAttribute("aria-pressed", String(button === selected));
+    });
+  });
+  const start = document.querySelector('.start[aria-label="开始测试"]');
+  start?.addEventListener("click", () => {
+    if (start.disabled) return;
+    start.disabled = true;
+    const go = () => {
+      start.disabled = false;
+      offline.assign("电话监视器.html");
+    };
+    const pulse = start.getAnimations().find(animation => animation.animationName === "pulse");
+    if (pulse) pulse.finished.then(go, go);
+    else go();
+  });
+})();
+</script>
+</body></html>

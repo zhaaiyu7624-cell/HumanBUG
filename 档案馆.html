@@ -1,0 +1,863 @@
+<!doctype html><script src="assets/js/site-runtime.js"></script><script src="assets/js/hbug-share.js"></script>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>BUG Archive · Frosted Glass</title>
+  <style>
+    :root {
+      /* 可编辑参数：调整这里即可改变磨砂与扫描效果 */
+      --glass-blur: 8px;          /* 默认模糊程度 */
+      --reveal-ratio: 0.07;      /* 清晰区域半径，占画面宽度的比例 */
+      --feather-start: 54%;       /* 清晰区域边缘开始渐变的位置 */
+      --feather-mid: 76%;         /* 渐变过渡位置 */
+      --page-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      background: var(--page-bg);
+    }
+
+    .archive-content {
+      min-height: calc(100svh - min(12.5vw, 20dvh));
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      overflow-x: hidden;
+      background: var(--page-bg);
+    }
+
+    /* 1440 × 900 PSD 画布，按原比例缩放 */
+    .stage {
+      position: relative;
+      width: min(100%, 1440px, calc((100svh - 36px) * 1.6));
+      aspect-ratio: 1440 / 900;
+      isolation: isolate;
+      overflow: visible;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .cabinet,
+    .characters {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .cabinet { z-index: 1; }
+
+    /* 默认状态：角色隔着磨砂玻璃，保持模糊 */
+    .characters--blurred {
+      z-index: 2;
+      filter: blur(var(--glass-blur));
+      opacity: .94;
+      transform: translateZ(0);
+    }
+
+    /* 清晰图层只在鼠标附近通过渐变蒙版显现 */
+    .characters--clear {
+      z-index: 3;
+      opacity: 0;
+      --scan-x: -1000px;
+      --scan-y: -1000px;
+      --scan-r: 100.8px;
+      clip-path: var(--scan-clip, inset(0));
+      -webkit-mask-image: radial-gradient(
+        circle var(--scan-r) at var(--scan-x) var(--scan-y),
+        #000 0%,
+        rgba(0,0,0,.98) var(--feather-start),
+        rgba(0,0,0,.68) var(--feather-mid),
+        transparent 100%
+      );
+      mask-image: radial-gradient(
+        circle var(--scan-r) at var(--scan-x) var(--scan-y),
+        #000 0%,
+        rgba(0,0,0,.98) var(--feather-start),
+        rgba(0,0,0,.68) var(--feather-mid),
+        transparent 100%
+      );
+      transition: opacity 120ms ease;
+      will-change: mask-image, -webkit-mask-image, opacity;
+    }
+
+    /* 只允许在柜体玻璃区域触发，不影响外框和右侧控制区 */
+    .slot-light {
+      position: absolute;
+      z-index: 5;
+      width: 2.36%;
+      height: 1.44%;
+      translate: -50% -50%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #fff2ed 0%, #ffb2a5 14%, #ff3525 38%, #d00812 75%);
+      box-shadow: 0 0 0.4vw #ff251c, 0 0.12vw 0.9vw #ff4038a6;
+      pointer-events: none;
+    }
+
+    .glass-hit-area {
+      position: absolute;
+      z-index: 4;
+      left: 7.8%;
+      top: 14.2%;
+      width: 74.8%;
+      height: 72.0%;
+      background: transparent;
+      cursor: default;
+      touch-action: pan-y;
+    }
+
+    @media (max-width: 640px) {
+      .archive-content { padding: 8px; }
+      .stage { width: 100%; }
+      .glass-hit-area { touch-action: none; }
+    }
+
+    .editor {
+      position: fixed;
+      z-index: 20;
+      right: 18px;
+      bottom: 18px;
+      width: min(290px, calc(100vw - 36px));
+      padding: 16px;
+      border: 1px solid #cbd3d8;
+      border-radius: 12px;
+      background: rgba(248, 251, 252, .96);
+      color: #26343b;
+      box-shadow: 0 8px 28px rgba(34, 53, 64, .14);
+      font: 13px/1.45 system-ui, sans-serif;
+    }
+    .editor[hidden] { display: none; }
+    .editor h2 { margin: 0 0 12px; font-size: 15px; }
+    .editor label { display: block; margin: 10px 0 4px; }
+    .editor input { display: block; width: 100%; accent-color: #648b9a; }
+    .editor .value { float: right; color: #607680; }
+    .editor button {
+      margin-top: 12px;
+      padding: 7px 12px;
+      border: 1px solid #aab9c0;
+      border-radius: 7px;
+      background: white;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .characters--clear { transition: none; }
+    }
+  </style>
+<style>
+#bug-top-navigation {
+  position: relative;
+  width: min(100vw, 160dvh);
+  margin-inline: auto;
+  overflow: clip;
+}
+#bug-top-navigation .navigation-background {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+#bug-top-navigation .navigation-controls {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1440 / 900;
+}
+#bug-top-navigation button{border:0;padding:0;cursor:pointer;background:transparent}
+#bug-top-navigation .nav{position:absolute;top:10.72%;height:3.25%;transform:translate(-50%,-50%);border-radius:999px;color:#4d4d4d;transition:background .18s,color .18s,box-shadow .18s;display:grid;place-items:center}
+#bug-top-navigation .nav span{width:var(--glyph-width);height:92%;background:currentColor;mask:var(--glyph) center/100% 100% no-repeat;-webkit-mask:var(--glyph) center/100% 100% no-repeat}
+#bug-top-navigation .nav.active{background:#ff551c;color:white;box-shadow:0 0 9px #ff551c88}
+#bug-top-navigation .nav:focus-visible{outline:2px solid #ff551c;outline-offset:3px}
+@media(prefers-reduced-motion:reduce) {
+  #bug-top-navigation .nav {transition:none!important}
+}
+</style>
+</head>
+<body>
+<nav id="bug-top-navigation" aria-label="顶部导航">
+<img class="navigation-background" width="2880" height="360" alt="Alien Bug Testing · Human Observation Project" src="assets/embedded/3079f3fe1f07cb035062.png">
+<div class="navigation-controls">
+<button class="nav " aria-pressed="false" aria-label="首页" style="left:36.90972222222222%;width:4.930555555555555%;--glyph-width:60.56338028169014%;--glyph:url(assets/embedded/7324c4a29992f4e9c5f3.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="测试题目" style="left:45.208333333333336%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/6d7a108d8bac91ea3960.png)"><span></span></button>
+<button class="nav active" aria-pressed="true" aria-label="档案馆" style="left:54.23611111111111%;width:6.527777777777778%;--glyph-width:70.2127659574468%;--glyph:url(assets/embedded/2fd211ad94c0298ca87c.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="关于我们" style="left:63.263888888888886%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/71476301b9278d763c60.png)"><span></span></button>
+</div>
+</nav>
+  <div class="archive-content">
+  <main class="stage" id="stage" aria-label="外星人 BUG 档案馆磨砂玻璃扫描展示">
+    <img class="cabinet" src="assets/embedded/5f7bc8b398c2f0d40f75.png" alt="BUG 档案馆展示柜">
+    <img class="characters characters--blurred" src="assets/embedded/4a958a216555324145d3.png" alt="隔着磨砂玻璃的外星人角色">
+    <img class="characters characters--clear" id="clearLayer" src="assets/embedded/4a958a216555324145d3.png" alt="鼠标扫描后变清晰的外星人角色">
+    <div class="slot-light" id="slotLight" aria-hidden="true" hidden></div>
+    <div class="glass-hit-area" id="glassArea" aria-label="扫描或打开 BUG 诊断报告"></div>
+  </main>
+  </div>
+
+  <!-- 需要调整效果时，在网址末尾加 ?edit=1 即可打开参数面板；默认展示不显示面板。 -->
+  <aside class="editor" id="editor" hidden>
+    <h2>磨砂玻璃参数</h2>
+    <label for="blurControl">模糊强度 <span class="value" id="blurValue">8 px</span></label>
+    <input id="blurControl" type="range" min="0" max="18" step="1" value="8">
+    <label for="radiusControl">清晰区域半径 <span class="value" id="radiusValue">7%</span></label>
+    <input id="radiusControl" type="range" min="5" max="20" step="0.5" value="7">
+    <label for="featherControl">边缘柔化 <span class="value" id="featherValue">54%</span></label>
+    <input id="featherControl" type="range" min="30" max="80" step="1" value="54">
+    <button id="resetControls" type="button">恢复默认</button>
+  </aside>
+
+<script>// human-bug-data.js — reconstructed from approved source documents
+const DIMS = ["O", "C", "E", "A", "N"];
+// Each row: Q01..Q30; values are A/B/C/D (not screen positions).
+const SCORE = [
+  [0,2,1,3], [2,0,1,3], [3,0,1,2], [2,3,1,0], [2,3,0,1],
+  [0,3,2,1], [1,0,3,2], [2,0,3,1], [3,2,0,1], [1,2,3,0],
+  [3,0,2,1], [2,1,3,0], [0,2,1,3], [1,2,0,3], [0,2,1,3],
+  [2,0,3,1], [0,1,3,2], [0,1,2,3], [0,2,1,3], [3,2,1,0],
+  [3,0,2,1], [1,2,0,3], [2,3,1,0], [3,1,0,2], [2,1,0,3],
+  [3,1,0,2], [0,3,1,2], [3,0,1,2], [1,2,0,3], [1,0,3,2]
+];
+const NAMES = [
+  "居委会主任", "微信好友批发商", "斗鸡", "缺心眼",
+  "精神内耗王", "地缚灵", "警犬", "电子候鸟",
+  "变色龙", "一夜情", "显眼包", "叭叭者",
+  "菩萨", "自我攻略", "被害妄想", "流浪猫",
+  "和平鸽", "监护人", "纪律委员", "预制人",
+  "面团", "寄居蟹", "会计", "保安",
+  "群主", "中央空调", "破防者", "大喇叭",
+  "情绪垃圾桶", "蒜鸟蒜鸟", "玻璃心", "尸体"
+ ];
+const community = n => n<=16 ? "脑洞森林" : n<=24 ? "秩序堡垒" :
+  n<=28 ? "能量交换站" : n<=30 ? "关系维修所" :
+  n===31 ? "情绪气象局" : "中央缓冲广场";
+const QUESTIONS = SCORE.map((s,i) => ({
+  id: "Q"+String(i+1).padStart(2,"0"),
+  dimension: DIMS[i%5],
+  scores: Object.fromEntries([..."ABCD"].map((a,j)=>[a,s[j]]))
+}));
+const PROFILES = Object.fromEntries(NAMES.map((name,i)=>{
+  const bugId=String(i+1).padStart(3,"0");
+  const code=i.toString(2).padStart(5,"0").replace(/0/g,"H").replace(/1/g,"L");
+  return [bugId,{bugId,bugName:name,code,community:community(i+1)}];
+}));
+
+const REPORT_ROUTES = {
+  "001": {
+    "bugId": "001",
+    "bugName": "居委会主任",
+    "code": "HHHHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-001-居委会主任.html",
+    "sheet": "assets/reports/001-sheet.webp",
+    "character": "assets/reports/001-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 30.90277777777778
+    }
+  },
+  "002": {
+    "bugId": "002",
+    "bugName": "微信好友批发商",
+    "code": "HHHHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-002-微信好友批发商.html",
+    "sheet": "assets/reports/002-sheet.webp",
+    "character": "assets/reports/002-character.webp",
+    "characterLayout": {
+      "left": 8.472222222222221,
+      "top": 29.47222222222222,
+      "width": 30.833333333333332
+    }
+  },
+  "003": {
+    "bugId": "003",
+    "bugName": "斗鸡",
+    "code": "HHHLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-003-斗鸡.html",
+    "sheet": "assets/reports/003-sheet.webp",
+    "character": "assets/reports/003-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 27.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "004": {
+    "bugId": "004",
+    "bugName": "缺心眼",
+    "code": "HHHLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-004-缺心眼.html",
+    "sheet": "assets/reports/004-sheet.webp",
+    "character": "assets/reports/004-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 27.88888888888889,
+      "width": 30.90277777777778
+    }
+  },
+  "005": {
+    "bugId": "005",
+    "bugName": "精神内耗王",
+    "code": "HHLHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-005-精神内耗王.html",
+    "sheet": "assets/reports/005-sheet.webp",
+    "character": "assets/reports/005-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "006": {
+    "bugId": "006",
+    "bugName": "地缚灵",
+    "code": "HHLHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-006-地缚灵.html",
+    "sheet": "assets/reports/006-sheet.webp",
+    "character": "assets/reports/006-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 30.833333333333332
+    }
+  },
+  "007": {
+    "bugId": "007",
+    "bugName": "警犬",
+    "code": "HHLLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-007-警犬.html",
+    "sheet": "assets/reports/007-sheet.webp",
+    "character": "assets/reports/007-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.333333333333332,
+      "width": 30.90277777777778
+    }
+  },
+  "008": {
+    "bugId": "008",
+    "bugName": "电子候鸟",
+    "code": "HHLLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-008-电子候鸟.html",
+    "sheet": "assets/reports/008-sheet.webp",
+    "character": "assets/reports/008-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.27777777777778,
+      "width": 30.90277777777778
+    }
+  },
+  "009": {
+    "bugId": "009",
+    "bugName": "变色龙",
+    "code": "HLHHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-009-变色龙.html",
+    "sheet": "assets/reports/009-sheet.webp",
+    "character": "assets/reports/009-character.webp",
+    "characterLayout": {
+      "left": 8.472222222222221,
+      "top": 30.13888888888889,
+      "width": 30.833333333333332
+    }
+  },
+  "010": {
+    "bugId": "010",
+    "bugName": "一夜情",
+    "code": "HLHHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-010-一夜情.html",
+    "sheet": "assets/reports/010-sheet.webp",
+    "character": "assets/reports/010-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 31.27777777777778,
+      "width": 30.90277777777778
+    }
+  },
+  "011": {
+    "bugId": "011",
+    "bugName": "显眼包",
+    "code": "HLHLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-011-显眼包.html",
+    "sheet": "assets/reports/011-sheet.webp",
+    "character": "assets/reports/011-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 29.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "012": {
+    "bugId": "012",
+    "bugName": "叭叭者",
+    "code": "HLHLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-012-叭叭者.html",
+    "sheet": "assets/reports/012-sheet.webp",
+    "character": "assets/reports/012-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 27.694444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "013": {
+    "bugId": "013",
+    "bugName": "菩萨",
+    "code": "HLLHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-013-菩萨.html",
+    "sheet": "assets/reports/013-sheet.webp",
+    "character": "assets/reports/013-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "014": {
+    "bugId": "014",
+    "bugName": "自我攻略",
+    "code": "HLLHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-014-自我攻略.html",
+    "sheet": "assets/reports/014-sheet.webp",
+    "character": "assets/reports/014-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 29.944444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "015": {
+    "bugId": "015",
+    "bugName": "被害妄想",
+    "code": "HLLLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-015-被害妄想.html",
+    "sheet": "assets/reports/015-sheet.webp",
+    "character": "assets/reports/015-character.webp",
+    "characterLayout": {
+      "left": 8.819444444444445,
+      "top": 27.166666666666668,
+      "width": 30.069444444444443
+    }
+  },
+  "016": {
+    "bugId": "016",
+    "bugName": "流浪猫",
+    "code": "HLLLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-016-流浪猫.html",
+    "sheet": "assets/reports/016-sheet.webp",
+    "character": "assets/reports/016-character.webp",
+    "characterLayout": {
+      "left": 8.472222222222221,
+      "top": 29.38888888888889,
+      "width": 30.76388888888889
+    }
+  },
+  "017": {
+    "bugId": "017",
+    "bugName": "和平鸽",
+    "code": "LHHHH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-017-和平鸽.html",
+    "sheet": "assets/reports/017-sheet.webp",
+    "character": "assets/reports/017-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 30.083333333333332,
+      "width": 28.680555555555554
+    }
+  },
+  "018": {
+    "bugId": "018",
+    "bugName": "监护人",
+    "code": "LHHHL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-018-监护人.html",
+    "sheet": "assets/reports/018-sheet.webp",
+    "character": "assets/reports/018-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 28.680555555555554
+    }
+  },
+  "019": {
+    "bugId": "019",
+    "bugName": "纪律委员",
+    "code": "LHHLH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-019-纪律委员.html",
+    "sheet": "assets/reports/019-sheet.webp",
+    "character": "assets/reports/019-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.25,
+      "width": 28.680555555555554
+    }
+  },
+  "020": {
+    "bugId": "020",
+    "bugName": "预制人",
+    "code": "LHHLL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-020-预制人.html",
+    "sheet": "assets/reports/020-sheet.webp",
+    "character": "assets/reports/020-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.083333333333332,
+      "width": 28.680555555555554
+    }
+  },
+  "021": {
+    "bugId": "021",
+    "bugName": "面团",
+    "code": "LHLHH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-021-面团.html",
+    "sheet": "assets/reports/021-sheet.webp",
+    "character": "assets/reports/021-character.webp",
+    "characterLayout": {
+      "left": 5.625,
+      "top": 27.055555555555557,
+      "width": 34.027778
+    }
+  },
+  "022": {
+    "bugId": "022",
+    "bugName": "寄居蟹",
+    "code": "LHLHL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-022-寄居蟹.html",
+    "sheet": "assets/reports/022-sheet.webp",
+    "character": "assets/reports/022-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 30.52777777777778,
+      "width": 28.680555555555554
+    }
+  },
+  "023": {
+    "bugId": "023",
+    "bugName": "会计",
+    "code": "LHLLH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-023-会计.html",
+    "sheet": "assets/reports/023-sheet.webp",
+    "character": "assets/reports/023-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 28.680555555555554
+    }
+  },
+  "024": {
+    "bugId": "024",
+    "bugName": "保安",
+    "code": "LHLLL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-024-保安.html",
+    "sheet": "assets/reports/024-sheet.webp",
+    "character": "assets/reports/024-character.webp",
+    "characterLayout": {
+      "left": 8.819444444444445,
+      "top": 27.916666666666668,
+      "width": 27.916666666666664
+    }
+  },
+  "025": {
+    "bugId": "025",
+    "bugName": "群主",
+    "code": "LLHHH",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-025-群主.html",
+    "sheet": "assets/reports/025-sheet.webp",
+    "character": "assets/reports/025-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.916666666666668,
+      "width": 28.680555555555554
+    }
+  },
+  "026": {
+    "bugId": "026",
+    "bugName": "中央空调",
+    "code": "LLHHL",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-026-中央空调.html",
+    "sheet": "assets/reports/026-sheet.webp",
+    "character": "assets/reports/026-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 33.083333333333336,
+      "width": 28.680555555555554
+    }
+  },
+  "027": {
+    "bugId": "027",
+    "bugName": "破防者",
+    "code": "LLHLH",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-027-破防者.html",
+    "sheet": "assets/reports/027-sheet.webp",
+    "character": "assets/reports/027-character.webp",
+    "characterLayout": {
+      "left": 9.86111111111111,
+      "top": 27.916666666666668,
+      "width": 25.76388888888889
+    }
+  },
+  "028": {
+    "bugId": "028",
+    "bugName": "大喇叭",
+    "code": "LLHLL",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-028-大喇叭.html",
+    "sheet": "assets/reports/028-sheet.webp",
+    "character": "assets/reports/028-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 30.38888888888889,
+      "width": 28.680555555555554
+    }
+  },
+  "029": {
+    "bugId": "029",
+    "bugName": "情绪垃圾桶",
+    "code": "LLLHH",
+    "community": "关系维修所",
+    "reportPath": "诊断报告/诊断报告-029-情绪垃圾桶.html",
+    "sheet": "assets/reports/029-sheet.webp",
+    "character": "assets/reports/029-character.webp",
+    "characterLayout": {
+      "left": 6.111111111111111,
+      "top": 29.416666666666668,
+      "width": 34.375
+    }
+  },
+  "030": {
+    "bugId": "030",
+    "bugName": "蒜鸟蒜鸟",
+    "code": "LLLHL",
+    "community": "关系维修所",
+    "reportPath": "诊断报告/诊断报告-030-蒜鸟蒜鸟.html",
+    "sheet": "assets/reports/030-sheet.webp",
+    "character": "assets/reports/030-character.webp",
+    "characterLayout": {
+      "left": 6.111111111111111,
+      "top": 31.52777777777778,
+      "width": 34.375
+    }
+  },
+  "031": {
+    "bugId": "031",
+    "bugName": "玻璃心",
+    "code": "LLLLH",
+    "community": "情绪气象局",
+    "reportPath": "诊断报告/诊断报告-031-玻璃心.html",
+    "sheet": "assets/reports/031-sheet.webp",
+    "character": "assets/reports/031-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 29.47222222222222,
+      "width": 30.90277777777778
+    }
+  },
+  "032": {
+    "bugId": "032",
+    "bugName": "尸体",
+    "code": "LLLLL",
+    "community": "中央缓冲广场",
+    "reportPath": "诊断报告/诊断报告-032-尸体.html",
+    "sheet": "assets/reports/032-sheet.webp",
+    "character": "assets/reports/032-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.11111111111111,
+      "width": 30.90277777777778
+    }
+  }
+};
+for (const [id, route] of Object.entries(REPORT_ROUTES)) Object.assign(PROFILES[id], {reportPath:route.reportPath});
+</script>
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const glassArea = document.getElementById('glassArea');
+      const clearLayer = document.getElementById('clearLayer');
+      const slotLight = document.getElementById('slotLight');
+
+      // 柜体原图上各格边界和小灯中心，单位为 1440 × 900 画布像素。
+      const columnEdges = [128, 256, 385, 513, 641, 770, 899, 1027, 1158];
+      const rowEdges = [151, 313, 466, 617, 765];
+      const reportOrder = [21, 22, 32, 12, 19, 7, 29, 30, 31, 4, 9, 6, 2, 26, 1, 8, 28, 16, 15, 17, 27, 24, 23, 13, 25, 5, 10, 3, 18, 20, 14, 11];
+      reportOrder.forEach((number, cell) => {
+        const profile = REPORT_ROUTES[String(number).padStart(3, "0")];
+        const row = Math.floor(cell / 8), column = cell % 8;
+        const link = document.createElement("a");
+        link.href = profile.reportPath;
+        link.setAttribute("aria-label", profile.bugId + " " + profile.bugName);
+        link.style.cssText = `position:absolute;left:${(columnEdges[column]/14.4-7.8)/.748}%;top:${(rowEdges[row]/9-14.2)/.72}%;width:${(columnEdges[column+1]-columnEdges[column])/14.4/.748}%;height:${(rowEdges[row+1]-rowEdges[row])/9/.72}%;cursor:pointer`;
+        link.onfocus = () => {const box=link.getBoundingClientRect();showClearSpot({clientX:box.x+box.width/2,clientY:box.y+box.height/2})};
+        link.onblur = () => hideClearSpot();
+        glassArea.append(link);
+      });
+      let pressPoint;
+      glassArea.addEventListener('pointerdown', event => {pressPoint = [event.clientX,event.clientY]});
+      glassArea.addEventListener('click', event => {
+        if (event.detail && pressPoint && Math.hypot(event.clientX-pressPoint[0],event.clientY-pressPoint[1]) > 12) event.preventDefault();
+        pressPoint = null;
+      });
+      const lampXs = [192, 321, 449, 577, 705, 834, 963, 1093];
+      const lampYs = [295, 449, 599, 747];
+      const root = document.documentElement;
+      const editor = document.getElementById('editor');
+      const blurControl = document.getElementById('blurControl');
+      const radiusControl = document.getElementById('radiusControl');
+      const featherControl = document.getElementById('featherControl');
+      const blurValue = document.getElementById('blurValue');
+      const radiusValue = document.getElementById('radiusValue');
+      const featherValue = document.getElementById('featherValue');
+      const defaults = { blur: 8, radius: 7, feather: 54 };
+      if (new URLSearchParams(offline.search).get('edit') === '1') editor.hidden = false;
+
+      function updateSettings() {
+        root.style.setProperty('--glass-blur', `${blurControl.value}px`);
+        root.style.setProperty('--reveal-ratio', String(Number(radiusControl.value) / 100));
+        root.style.setProperty('--feather-start', `${featherControl.value}%`);
+        root.style.setProperty('--feather-mid', `${Math.min(94, Number(featherControl.value) + 22)}%`);
+        blurValue.textContent = `${blurControl.value} px`;
+        radiusValue.textContent = `${radiusControl.value}%`;
+        featherValue.textContent = `${featherControl.value}%`;
+      }
+      [blurControl, radiusControl, featherControl].forEach(control => control.addEventListener('input', updateSettings));
+      document.getElementById('resetControls').addEventListener('click', () => {
+        blurControl.value = defaults.blur;
+        radiusControl.value = defaults.radius;
+        featherControl.value = defaults.feather;
+        updateSettings();
+      });
+      let frame = 0;
+      let pendingPoint = null;
+
+      function showClearSpot(event) {
+        const stageRect = stage.getBoundingClientRect();
+        const x = event.clientX - stageRect.left;
+        const y = event.clientY - stageRect.top;
+        const cabinetX = x / stageRect.width * 1440;
+        const cabinetY = y / stageRect.height * 900;
+        const column = columnEdges.findIndex(edge => cabinetX < edge) - 1;
+        const row = rowEdges.findIndex(edge => cabinetY < edge) - 1;
+        if (column < 0 || row < 0) {
+          hideClearSpot();
+          return;
+        }
+
+        const revealRatio = parseFloat(getComputedStyle(root).getPropertyValue('--reveal-ratio')) || 0.07;
+        pendingPoint = { x, y, radius: stageRect.width * revealRatio, column, row };
+
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          if (!pendingPoint) {
+            frame = 0;
+            return;
+          }
+          const { x, y, radius, column, row } = pendingPoint;
+          const top = rowEdges[row] / 900 * 100;
+          const right = 100 - columnEdges[column + 1] / 1440 * 100;
+          const bottom = 100 - rowEdges[row + 1] / 900 * 100;
+          const left = columnEdges[column] / 1440 * 100;
+
+          clearLayer.style.setProperty('--scan-x', `${x}px`);
+          clearLayer.style.setProperty('--scan-y', `${y}px`);
+          clearLayer.style.setProperty('--scan-r', `${radius}px`);
+          clearLayer.style.setProperty('--scan-clip', `inset(${top}% ${right}% ${bottom}% ${left}%)`);
+          clearLayer.style.opacity = '1';
+          slotLight.style.left = `${lampXs[column] / 1440 * 100}%`;
+          slotLight.style.top = `${lampYs[row] / 900 * 100}%`;
+          slotLight.hidden = false;
+          frame = 0;
+        });
+      }
+
+      function hideClearSpot() {
+        pendingPoint = null;
+        clearLayer.style.opacity = '0';
+        slotLight.hidden = true;
+      }
+
+      glassArea.addEventListener('pointerenter', showClearSpot);
+      glassArea.addEventListener('pointermove', showClearSpot);
+      glassArea.addEventListener('pointerleave', hideClearSpot);
+      glassArea.addEventListener('pointercancel', hideClearSpot);
+
+      // 触屏设备：按住并移动手指时也可以扫描，抬起后恢复模糊。
+      glassArea.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'mouse') showClearSpot(event);
+      });
+      glassArea.addEventListener('pointerup', (event) => {
+        if (event.pointerType !== 'mouse') hideClearSpot();
+      });
+    })();
+  </script>
+<script>const items=[...document.querySelectorAll('.nav')];items.forEach(item=>item.addEventListener('click',()=>items.forEach(n=>{n.classList.toggle('active',n===item);n.setAttribute('aria-pressed',String(n===item));})));</script>
+</body>
+<script>(() => {
+  const pages = new Map([
+    ["首页","首页.html"], ["测试题目","测试题.html"],
+    ["档案馆","档案馆.html"], ["关于我们","关于我们.html"]
+  ]);
+  const controls = [...document.querySelectorAll("button.nav, button.nav-item")];
+  const selected = controls.find(button => button.classList.contains("active"));
+  controls.forEach(button => {
+    const path = pages.get(button.getAttribute("aria-label"));
+    if (path) button.addEventListener("click", () => {
+      if (path !== offline.path) offline.assign(path);
+    });
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    controls.forEach(button => {
+      button.classList.toggle("active", button === selected);
+      button.setAttribute("aria-pressed", String(button === selected));
+    });
+  });
+  const start = document.querySelector('.start[aria-label="开始测试"]');
+  start?.addEventListener("click", () => {
+    if (start.disabled) return;
+    start.disabled = true;
+    const go = () => {
+      start.disabled = false;
+      offline.assign("电话监视器.html");
+    };
+    const pulse = start.getAnimations().find(animation => animation.animationName === "pulse");
+    if (pulse) pulse.finished.then(go, go);
+    else go();
+  });
+})();
+</script>
+</html>

@@ -1,0 +1,674 @@
+<!doctype html><script src="assets/js/site-runtime.js"></script><script src="assets/js/hbug-share.js"></script><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BUG 打印机</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#34413a;font:14px system-ui,sans-serif}main{width:min(90vw,760px,115vh);margin:24px auto;text-align:center}.machine{position:relative;left:50%;translate:-50% 0;width:min(90vw,calc(760px * 4 / 3),calc(115vh * 4 / 3));aspect-ratio:1446/1087;isolation:isolate;transition:padding-bottom .3s}.body{display:block;width:100%;height:auto;pointer-events:none}.trigger{position:absolute;inset:0 0 auto;height:100%;border:0;background:transparent;cursor:pointer;z-index:1}.slot{position:absolute;top:0;left:24%;width:52%;height:100%;clip-path:inset(40.3% -40px -200vh -40px);pointer-events:none;z-index:2}.paper{position:absolute;top:40.3%;left:0;width:100%;aspect-ratio:1440/3600;transform:translateY(-101%);filter:drop-shadow(5px 7px 6px #0004) drop-shadow(12px 17px 15px #0002);will-change:transform;visibility:hidden}.printing .paper,.done .paper{visibility:visible}.paper img{width:100%;display:block;border:1px solid #b4b298;box-shadow:inset 0 0 2px #0003}.paper:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0002,transparent 4%,transparent 92%,#0001);pointer-events:none}.lip{position:absolute;z-index:3;top:40.3%;left:24%;width:52%;height:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#171713d4 0%,#25251c77 32%,#25251c22 70%,transparent 100%)}.done .paper{pointer-events:auto;cursor:pointer}.status{margin:14px 0;color:#718078}.controls{display:flex;justify-content:center;gap:10px}button{font:inherit;cursor:pointer;border:1px solid #dce4df;background:white;border-radius:24px;padding:10px 20px}button.primary{background:#197b3f;color:white;border-color:#197b3f}button:disabled{opacity:.4;cursor:default}.space{height:0}.viewer{border:0;background:#fff;padding:0;width:min(92vw,900px);max-height:94vh;overflow:auto;box-shadow:0 10px 80px #0005}.viewer::backdrop{background:#000a;backdrop-filter:blur(5px)}.viewer img{display:block;width:100%;height:auto}.close{position:sticky;top:8px;float:right;margin:8px 8px -48px 0;z-index:1;background:#fff;box-shadow:0 2px 10px #0003}.viewer[open]{animation:pop .25s ease}@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.paper img{height:auto}#printCharacter{position:absolute;border:0;box-shadow:none;pointer-events:none}.paper:after{background:linear-gradient(90deg,#0002,transparent 5%,transparent 94%,#0002)}.done .paper:focus-visible{outline:2px solid #197b3f;outline-offset:3px}
+.report-view{position:fixed;inset:0;background:#fff;z-index:9999;display:none;flex-direction:column}
+.report-view.open{display:flex}
+.report-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e7eadf;background:#f8faef}
+.report-title{font:600 14px system-ui,sans-serif;color:#3d4a35;letter-spacing:.04em}
+.report-back{appearance:none;border:1px solid #b6c58e;background:#fff;color:#445336;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.report-back:hover{background:#f3f7e7}
+.report-frame{flex:1;width:100%;border:0;background:#fff}
+body.report-open{overflow:hidden}
+</style>
+<script>// human-bug-data.js — reconstructed from approved source documents
+const DIMS = ["O", "C", "E", "A", "N"];
+// Each row: Q01..Q30; values are A/B/C/D (not screen positions).
+const SCORE = [
+  [0,2,1,3], [2,0,1,3], [3,0,1,2], [2,3,1,0], [2,3,0,1],
+  [0,3,2,1], [1,0,3,2], [2,0,3,1], [3,2,0,1], [1,2,3,0],
+  [3,0,2,1], [2,1,3,0], [0,2,1,3], [1,2,0,3], [0,2,1,3],
+  [2,0,3,1], [0,1,3,2], [0,1,2,3], [0,2,1,3], [3,2,1,0],
+  [3,0,2,1], [1,2,0,3], [2,3,1,0], [3,1,0,2], [2,1,0,3],
+  [3,1,0,2], [0,3,1,2], [3,0,1,2], [1,2,0,3], [1,0,3,2]
+];
+const NAMES = [
+  "居委会主任", "微信好友批发商", "斗鸡", "缺心眼",
+  "精神内耗王", "地缚灵", "警犬", "电子候鸟",
+  "变色龙", "一夜情", "显眼包", "叭叭者",
+  "菩萨", "自我攻略", "被害妄想", "流浪猫",
+  "和平鸽", "监护人", "纪律委员", "预制人",
+  "面团", "寄居蟹", "会计", "保安",
+  "群主", "中央空调", "破防者", "大喇叭",
+  "情绪垃圾桶", "蒜鸟蒜鸟", "玻璃心", "尸体"
+ ];
+const community = n => n<=16 ? "脑洞森林" : n<=24 ? "秩序堡垒" :
+  n<=28 ? "能量交换站" : n<=30 ? "关系维修所" :
+  n===31 ? "情绪气象局" : "中央缓冲广场";
+const QUESTIONS = SCORE.map((s,i) => ({
+  id: "Q"+String(i+1).padStart(2,"0"),
+  dimension: DIMS[i%5],
+  scores: Object.fromEntries([..."ABCD"].map((a,j)=>[a,s[j]]))
+}));
+const PROFILES = Object.fromEntries(NAMES.map((name,i)=>{
+  const bugId=String(i+1).padStart(3,"0");
+  const code=i.toString(2).padStart(5,"0").replace(/0/g,"H").replace(/1/g,"L");
+  return [bugId,{bugId,bugName:name,code,community:community(i+1)}];
+}));
+
+const REPORT_ROUTES = {
+  "001": {
+    "bugId": "001",
+    "bugName": "居委会主任",
+    "code": "HHHHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-001-居委会主任.html",
+    "sheet": "assets/reports/001-sheet.webp",
+    "character": "assets/reports/001-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 30.90277777777778
+    }
+  },
+  "002": {
+    "bugId": "002",
+    "bugName": "微信好友批发商",
+    "code": "HHHHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-002-微信好友批发商.html",
+    "sheet": "assets/reports/002-sheet.webp",
+    "character": "assets/reports/002-character.webp",
+    "characterLayout": {
+      "left": 8.472222222222221,
+      "top": 29.47222222222222,
+      "width": 30.833333333333332
+    }
+  },
+  "003": {
+    "bugId": "003",
+    "bugName": "斗鸡",
+    "code": "HHHLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-003-斗鸡.html",
+    "sheet": "assets/reports/003-sheet.webp",
+    "character": "assets/reports/003-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 27.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "004": {
+    "bugId": "004",
+    "bugName": "缺心眼",
+    "code": "HHHLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-004-缺心眼.html",
+    "sheet": "assets/reports/004-sheet.webp",
+    "character": "assets/reports/004-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 27.88888888888889,
+      "width": 30.90277777777778
+    }
+  },
+  "005": {
+    "bugId": "005",
+    "bugName": "精神内耗王",
+    "code": "HHLHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-005-精神内耗王.html",
+    "sheet": "assets/reports/005-sheet.webp",
+    "character": "assets/reports/005-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "006": {
+    "bugId": "006",
+    "bugName": "地缚灵",
+    "code": "HHLHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-006-地缚灵.html",
+    "sheet": "assets/reports/006-sheet.webp",
+    "character": "assets/reports/006-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 30.833333333333332
+    }
+  },
+  "007": {
+    "bugId": "007",
+    "bugName": "警犬",
+    "code": "HHLLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-007-警犬.html",
+    "sheet": "assets/reports/007-sheet.webp",
+    "character": "assets/reports/007-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.333333333333332,
+      "width": 30.90277777777778
+    }
+  },
+  "008": {
+    "bugId": "008",
+    "bugName": "电子候鸟",
+    "code": "HHLLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-008-电子候鸟.html",
+    "sheet": "assets/reports/008-sheet.webp",
+    "character": "assets/reports/008-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.27777777777778,
+      "width": 30.90277777777778
+    }
+  },
+  "009": {
+    "bugId": "009",
+    "bugName": "变色龙",
+    "code": "HLHHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-009-变色龙.html",
+    "sheet": "assets/reports/009-sheet.webp",
+    "character": "assets/reports/009-character.webp",
+    "characterLayout": {
+      "left": 8.472222222222221,
+      "top": 30.13888888888889,
+      "width": 30.833333333333332
+    }
+  },
+  "010": {
+    "bugId": "010",
+    "bugName": "一夜情",
+    "code": "HLHHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-010-一夜情.html",
+    "sheet": "assets/reports/010-sheet.webp",
+    "character": "assets/reports/010-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 31.27777777777778,
+      "width": 30.90277777777778
+    }
+  },
+  "011": {
+    "bugId": "011",
+    "bugName": "显眼包",
+    "code": "HLHLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-011-显眼包.html",
+    "sheet": "assets/reports/011-sheet.webp",
+    "character": "assets/reports/011-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 29.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "012": {
+    "bugId": "012",
+    "bugName": "叭叭者",
+    "code": "HLHLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-012-叭叭者.html",
+    "sheet": "assets/reports/012-sheet.webp",
+    "character": "assets/reports/012-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 27.694444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "013": {
+    "bugId": "013",
+    "bugName": "菩萨",
+    "code": "HLLHH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-013-菩萨.html",
+    "sheet": "assets/reports/013-sheet.webp",
+    "character": "assets/reports/013-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.194444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "014": {
+    "bugId": "014",
+    "bugName": "自我攻略",
+    "code": "HLLHL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-014-自我攻略.html",
+    "sheet": "assets/reports/014-sheet.webp",
+    "character": "assets/reports/014-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 29.944444444444443,
+      "width": 30.90277777777778
+    }
+  },
+  "015": {
+    "bugId": "015",
+    "bugName": "被害妄想",
+    "code": "HLLLH",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-015-被害妄想.html",
+    "sheet": "assets/reports/015-sheet.webp",
+    "character": "assets/reports/015-character.webp",
+    "characterLayout": {
+      "left": 8.819444444444445,
+      "top": 27.166666666666668,
+      "width": 30.069444444444443
+    }
+  },
+  "016": {
+    "bugId": "016",
+    "bugName": "流浪猫",
+    "code": "HLLLL",
+    "community": "脑洞森林",
+    "reportPath": "诊断报告/诊断报告-016-流浪猫.html",
+    "sheet": "assets/reports/016-sheet.webp",
+    "character": "assets/reports/016-character.webp",
+    "characterLayout": {
+      "left": 8.472222222222221,
+      "top": 29.38888888888889,
+      "width": 30.76388888888889
+    }
+  },
+  "017": {
+    "bugId": "017",
+    "bugName": "和平鸽",
+    "code": "LHHHH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-017-和平鸽.html",
+    "sheet": "assets/reports/017-sheet.webp",
+    "character": "assets/reports/017-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 30.083333333333332,
+      "width": 28.680555555555554
+    }
+  },
+  "018": {
+    "bugId": "018",
+    "bugName": "监护人",
+    "code": "LHHHL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-018-监护人.html",
+    "sheet": "assets/reports/018-sheet.webp",
+    "character": "assets/reports/018-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 28.680555555555554
+    }
+  },
+  "019": {
+    "bugId": "019",
+    "bugName": "纪律委员",
+    "code": "LHHLH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-019-纪律委员.html",
+    "sheet": "assets/reports/019-sheet.webp",
+    "character": "assets/reports/019-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.25,
+      "width": 28.680555555555554
+    }
+  },
+  "020": {
+    "bugId": "020",
+    "bugName": "预制人",
+    "code": "LHHLL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-020-预制人.html",
+    "sheet": "assets/reports/020-sheet.webp",
+    "character": "assets/reports/020-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.083333333333332,
+      "width": 28.680555555555554
+    }
+  },
+  "021": {
+    "bugId": "021",
+    "bugName": "面团",
+    "code": "LHLHH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-021-面团.html",
+    "sheet": "assets/reports/021-sheet.webp",
+    "character": "assets/reports/021-character.webp",
+    "characterLayout": {
+      "left": 5.625,
+      "top": 27.055555555555557,
+      "width": 34.027778
+    }
+  },
+  "022": {
+    "bugId": "022",
+    "bugName": "寄居蟹",
+    "code": "LHLHL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-022-寄居蟹.html",
+    "sheet": "assets/reports/022-sheet.webp",
+    "character": "assets/reports/022-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 30.52777777777778,
+      "width": 28.680555555555554
+    }
+  },
+  "023": {
+    "bugId": "023",
+    "bugName": "会计",
+    "code": "LHLLH",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-023-会计.html",
+    "sheet": "assets/reports/023-sheet.webp",
+    "character": "assets/reports/023-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.77777777777778,
+      "width": 28.680555555555554
+    }
+  },
+  "024": {
+    "bugId": "024",
+    "bugName": "保安",
+    "code": "LHLLL",
+    "community": "秩序堡垒",
+    "reportPath": "诊断报告/诊断报告-024-保安.html",
+    "sheet": "assets/reports/024-sheet.webp",
+    "character": "assets/reports/024-character.webp",
+    "characterLayout": {
+      "left": 8.819444444444445,
+      "top": 27.916666666666668,
+      "width": 27.916666666666664
+    }
+  },
+  "025": {
+    "bugId": "025",
+    "bugName": "群主",
+    "code": "LLHHH",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-025-群主.html",
+    "sheet": "assets/reports/025-sheet.webp",
+    "character": "assets/reports/025-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.916666666666668,
+      "width": 28.680555555555554
+    }
+  },
+  "026": {
+    "bugId": "026",
+    "bugName": "中央空调",
+    "code": "LLHHL",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-026-中央空调.html",
+    "sheet": "assets/reports/026-sheet.webp",
+    "character": "assets/reports/026-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 33.083333333333336,
+      "width": 28.680555555555554
+    }
+  },
+  "027": {
+    "bugId": "027",
+    "bugName": "破防者",
+    "code": "LLHLH",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-027-破防者.html",
+    "sheet": "assets/reports/027-sheet.webp",
+    "character": "assets/reports/027-character.webp",
+    "characterLayout": {
+      "left": 9.86111111111111,
+      "top": 27.916666666666668,
+      "width": 25.76388888888889
+    }
+  },
+  "028": {
+    "bugId": "028",
+    "bugName": "大喇叭",
+    "code": "LLHLL",
+    "community": "能量交换站",
+    "reportPath": "诊断报告/诊断报告-028-大喇叭.html",
+    "sheet": "assets/reports/028-sheet.webp",
+    "character": "assets/reports/028-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 30.38888888888889,
+      "width": 28.680555555555554
+    }
+  },
+  "029": {
+    "bugId": "029",
+    "bugName": "情绪垃圾桶",
+    "code": "LLLHH",
+    "community": "关系维修所",
+    "reportPath": "诊断报告/诊断报告-029-情绪垃圾桶.html",
+    "sheet": "assets/reports/029-sheet.webp",
+    "character": "assets/reports/029-character.webp",
+    "characterLayout": {
+      "left": 6.111111111111111,
+      "top": 29.416666666666668,
+      "width": 34.375
+    }
+  },
+  "030": {
+    "bugId": "030",
+    "bugName": "蒜鸟蒜鸟",
+    "code": "LLLHL",
+    "community": "关系维修所",
+    "reportPath": "诊断报告/诊断报告-030-蒜鸟蒜鸟.html",
+    "sheet": "assets/reports/030-sheet.webp",
+    "character": "assets/reports/030-character.webp",
+    "characterLayout": {
+      "left": 6.111111111111111,
+      "top": 31.52777777777778,
+      "width": 34.375
+    }
+  },
+  "031": {
+    "bugId": "031",
+    "bugName": "玻璃心",
+    "code": "LLLLH",
+    "community": "情绪气象局",
+    "reportPath": "诊断报告/诊断报告-031-玻璃心.html",
+    "sheet": "assets/reports/031-sheet.webp",
+    "character": "assets/reports/031-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 29.47222222222222,
+      "width": 30.90277777777778
+    }
+  },
+  "032": {
+    "bugId": "032",
+    "bugName": "尸体",
+    "code": "LLLLL",
+    "community": "中央缓冲广场",
+    "reportPath": "诊断报告/诊断报告-032-尸体.html",
+    "sheet": "assets/reports/032-sheet.webp",
+    "character": "assets/reports/032-character.webp",
+    "characterLayout": {
+      "left": 8.402777777777777,
+      "top": 28.11111111111111,
+      "width": 30.90277777777778
+    }
+  }
+};
+for (const [id, route] of Object.entries(REPORT_ROUTES)) Object.assign(PROFILES[id], {reportPath:route.reportPath});
+</script>
+<script>// human-bug-scoring.js — load after human-bug-data.js
+function calculateResult(answers) {
+  if (!answers || typeof answers !== "object" || Array.isArray(answers) ||
+      Object.keys(answers).length !== 30) throw Error("需完整回答30题");
+  const raw = {O:0,C:0,E:0,A:0,N:0};
+  for (const q of QUESTIONS) {
+    if (!Object.hasOwn(answers,q.id) ||
+        typeof answers[q.id] !== "string" || !Object.hasOwn(q.scores,answers[q.id])) throw Error("非法答案: "+q.id);
+    raw[q.dimension] += q.scores[answers[q.id]];
+  }
+  const code = DIMS.map(d=>raw[d]>=9?"H":"L").join("");
+  const bits = code.replace(/H/g,"0").replace(/L/g,"1");
+  const bugId = String(1+parseInt(bits,2)).padStart(3,"0");
+  const profile = PROFILES[bugId];
+  if (!profile || profile.code!==code) throw Error("BUG映射异常");
+  const percent = Object.fromEntries(DIMS.map(d=>[d,raw[d]/18*100]));
+  const borderline = DIMS.filter(d=>raw[d]>=8 && raw[d]<=10);
+  return {schemaVersion:1,...profile,raw,percent,borderline};
+}
+// result storage: same origin / same tab
+const ANSWER_KEY = "humanBug.answers.v1";
+const RESULT_KEY = "humanBug.result.v1";
+function saveAnswer(answers, id, option) {
+  const q=QUESTIONS.find(q=>q.id===id);
+  if (!q || typeof option !== "string" || !Object.hasOwn(q.scores,option)) throw Error("非法选择");
+  offline.storage.removeItem(RESULT_KEY);
+  const next={...answers,[id]:option};
+  offline.storage.setItem(ANSWER_KEY,JSON.stringify(next));
+  return next;
+}
+function submitAnswers(answers) {
+  const r=calculateResult(answers);
+  offline.storage.setItem(ANSWER_KEY,JSON.stringify(answers));
+  offline.storage.setItem(RESULT_KEY,JSON.stringify(r));
+  return r;
+}
+function resetTest() {
+  offline.storage.removeItem(ANSWER_KEY);
+  offline.storage.removeItem(RESULT_KEY);
+  // Also clear page-specific progress/timers in the existing UI.
+}
+
+const PROGRESS_KEY = "humanBug.progress.v1";
+function readVerifiedResult() {
+  const saved = JSON.parse(offline.storage.getItem(RESULT_KEY));
+  if (!saved) return null;
+  const current = calculateResult(JSON.parse(offline.storage.getItem(ANSWER_KEY)));
+  if (["schemaVersion","bugId","bugName","code","community","reportPath"].some(key => saved[key] !== current[key]) ||
+      DIMS.some(dimension => saved.raw?.[dimension] !== current.raw[dimension])) return null;
+  return current;
+}
+</script>
+
+<style>
+#bug-top-navigation {
+  position: relative;
+  width: min(100vw, 160dvh);
+  margin-inline: auto;
+  overflow: clip;
+}
+#bug-top-navigation .navigation-background {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+#bug-top-navigation .navigation-controls {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1440 / 900;
+}
+#bug-top-navigation button{border:0;padding:0;cursor:pointer;background:transparent}
+#bug-top-navigation .nav{position:absolute;top:10.72%;height:3.25%;transform:translate(-50%,-50%);border-radius:999px;color:#4d4d4d;transition:background .18s,color .18s,box-shadow .18s;display:grid;place-items:center}
+#bug-top-navigation .nav span{width:var(--glyph-width);height:92%;background:currentColor;mask:var(--glyph) center/100% 100% no-repeat;-webkit-mask:var(--glyph) center/100% 100% no-repeat}
+#bug-top-navigation .nav.active{background:#ff551c;color:white;box-shadow:0 0 9px #ff551c88}
+#bug-top-navigation .nav:focus-visible{outline:2px solid #ff551c;outline-offset:3px}
+@media(prefers-reduced-motion:reduce) {
+  #bug-top-navigation .nav {transition:none!important}
+}
+</style>
+<nav id="bug-top-navigation" aria-label="顶部导航">
+<img class="navigation-background" width="2880" height="360" alt="Alien Bug Testing · Human Observation Project" src="assets/embedded/3079f3fe1f07cb035062.png">
+<div class="navigation-controls">
+<button class="nav " aria-pressed="false" aria-label="首页" style="left:36.90972222222222%;width:4.930555555555555%;--glyph-width:60.56338028169014%;--glyph:url(assets/embedded/7324c4a29992f4e9c5f3.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="测试题目" style="left:45.208333333333336%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/6d7a108d8bac91ea3960.png)"><span></span></button>
+<button class="nav " aria-pressed="false" aria-label="档案馆" style="left:54.23611111111111%;width:6.527777777777778%;--glyph-width:70.2127659574468%;--glyph:url(assets/embedded/2fd211ad94c0298ca87c.png)"><span></span></button>
+<button class="nav active" aria-pressed="true" aria-label="关于我们" style="left:63.263888888888886%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/71476301b9278d763c60.png)"><span></span></button>
+</div>
+</nav>
+<main><div class="status" id="status" aria-live="polite">点击打印机开始打印</div><div class="machine" id="machine"><img class="body" src="assets/embedded/a492fe2b78be12ecffdf.png" alt="银灰绿色空打印机" draggable="false"><button class="trigger" id="trigger" aria-label="开始打印"></button><div class="slot"><div class="paper" id="paper" role="link" tabindex="-1" aria-label="打开完整交互诊断报告"><img id="art" alt="" draggable="false"><img id="printCharacter" alt="" draggable="false"></div></div><div class="lip" id="lip"></div></div><div class="space" id="space"></div><div class="controls"><button class="primary" id="replay">重新打印</button><button id="pause" disabled>暂停</button></div></main>
+<div class="report-view" id="reportView" aria-hidden="true">
+  <div class="report-bar">
+    <button class="report-back" id="reportBack" type="button">← 返回打印机</button>
+    <div class="report-title">BUG 诊断报告</div>
+    <div style="width:98px"></div>
+  </div>
+  <iframe allow="clipboard-write; web-share" class="report-frame" id="reportFrame" title="BUG 诊断报告交互页面"></iframe>
+</div>
+<script>const printerRoute = (() => {
+  try {
+    const result = readVerifiedResult();
+    if (result) return REPORT_ROUTES[result.bugId];
+  } catch {}
+  offline.replace("测试题.html?result=invalid");
+  return null;
+})();
+const printerImages = (async () => {
+  if (!printerRoute) return false;
+  const sheet = document.getElementById("art");
+  const character = document.getElementById("printCharacter");
+  document.querySelector(".report-title").textContent = printerRoute.bugName + " · BUG 诊断报告";
+  document.getElementById("reportFrame").title = printerRoute.bugName + "诊断报告交互页面";
+  sheet.alt = "BUG " + printerRoute.bugId + " " + printerRoute.bugName + "报告";
+  for (const [property, value] of Object.entries(printerRoute.characterLayout)) character.style[property] = value + "%";
+  sheet.src = offline.asset(printerRoute.sheet);
+  character.src = offline.asset(printerRoute.character);
+  try {
+    await Promise.all([sheet.decode(), character.decode()]);
+    return true;
+  } catch {
+    document.getElementById("status").textContent = "报告预览加载失败，请刷新后重试。";
+    return false;
+  }
+})();
+window.addEventListener("pageshow", event => {
+  if (!event.persisted || !printerRoute) return;
+  try {
+    const current = readVerifiedResult();
+    if (current?.bugId === printerRoute.bugId) return;
+    if (current) { offline.reload(); return; }
+  } catch {}
+  offline.replace("测试题.html?result=invalid");
+});
+</script>
+<script>
+const paper=document.querySelector('#paper'),machine=document.querySelector('#machine'),status=document.querySelector('#status'),pause=document.querySelector('#pause'),lip=document.querySelector('#lip'),space=document.querySelector('#space');let anim,timer,frame;
+function sync(){if(!anim)return;let a=paper.getBoundingClientRect(),m=machine.getBoundingClientRect(),y=m.top+m.height*.403,visible=Math.max(0,a.bottom-y);lip.style.height=Math.min(m.width*.075,visible)+'px';space.style.height=Math.max(0,a.bottom-m.bottom+25)+'px';if(anim.playState==='running'||anim.playState==='paused')frame=requestAnimationFrame(sync)}
+async function print(){if(!printerRoute || !await printerImages)return;clearTimeout(timer);cancelAnimationFrame(frame);if(anim)anim.cancel();machine.className='machine';paper.tabIndex=-1;lip.style.height='0';space.style.height='0';status.textContent='准备打印';pause.disabled=true;pause.textContent='暂停';timer=setTimeout(()=>{machine.className='machine printing';status.textContent='正在打印…';pause.disabled=false;anim=paper.animate([{transform:'translateY(-101%)',offset:0},{transform:'translateY(-82%)',offset:.2},{transform:'translateY(-45%)',offset:.57},{transform:'translateY(-12%)',offset:.9},{transform:'translateY(0%)',offset:1}],{duration:5400,fill:'forwards',easing:'linear'});sync();anim.onfinish=()=>{machine.className='machine done';paper.tabIndex=0;status.textContent='打印完成 · 点击报告进入交互诊断页';pause.disabled=true;sync()};},350)}
+document.querySelector('#trigger').onclick=print;document.querySelector('#replay').onclick=print;pause.onclick=()=>{if(!anim)return;if(anim.playState==='paused'){anim.play();pause.textContent='暂停';status.textContent='正在打印…'}else{anim.pause();pause.textContent='继续';status.textContent='已暂停'}};const reportView=document.getElementById('reportView'),reportFrame=document.getElementById('reportFrame'),reportBack=document.getElementById('reportBack');let reportLoaded=false;function openReport(){if(!printerRoute)return;if(!reportLoaded){offline.embed(reportFrame,printerRoute.reportPath);reportLoaded=true}reportView.classList.add('open');reportView.setAttribute('aria-hidden','false');document.body.classList.add('report-open');reportBack.focus()}function closeReport(){reportView.classList.remove('open');reportView.setAttribute('aria-hidden','true');document.body.classList.remove('report-open');paper.focus({preventScroll:true})}paper.onclick=()=>{if(machine.classList.contains('done'))openReport()};paper.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();paper.click()}};reportBack.onclick=closeReport;window.addEventListener('keydown',e=>{if(e.key==='Escape'&&reportView.classList.contains('open'))closeReport()});window.addEventListener('resize',()=>{if(anim&&machine.classList.contains('done'))sync()});</script>
+<script>const items=[...document.querySelectorAll('.nav')];items.forEach(item=>item.addEventListener('click',()=>items.forEach(n=>{n.classList.toggle('active',n===item);n.setAttribute('aria-pressed',String(n===item));})));</script>
+<script>(() => {
+  const pages = new Map([
+    ["首页","首页.html"], ["测试题目","测试题.html"],
+    ["档案馆","档案馆.html"], ["关于我们","关于我们.html"]
+  ]);
+  const controls = [...document.querySelectorAll("button.nav, button.nav-item")];
+  const selected = controls.find(button => button.classList.contains("active"));
+  controls.forEach(button => {
+    const path = pages.get(button.getAttribute("aria-label"));
+    if (path) button.addEventListener("click", () => {
+      if (path !== offline.path) offline.assign(path);
+    });
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    controls.forEach(button => {
+      button.classList.toggle("active", button === selected);
+      button.setAttribute("aria-pressed", String(button === selected));
+    });
+  });
+  const start = document.querySelector('.start[aria-label="开始测试"]');
+  start?.addEventListener("click", () => {
+    if (start.disabled) return;
+    start.disabled = true;
+    const go = () => {
+      start.disabled = false;
+      offline.assign("电话监视器.html");
+    };
+    const pulse = start.getAnimations().find(animation => animation.animationName === "pulse");
+    if (pulse) pulse.finished.then(go, go);
+    else go();
+  });
+})();
+</script>
+</html>

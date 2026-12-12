@@ -1,0 +1,41 @@
+<!doctype html><script src="assets/js/site-runtime.js"></script><script src="assets/js/hbug-share.js"></script><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>关于我们 | Alien Bug Testing</title><style>*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#fff}main{position:relative;width:min(100vw,160dvh);aspect-ratio:1440/900;isolation:isolate}.bg{width:100%;height:100%;display:block;pointer-events:none}button{border:0;padding:0;cursor:pointer;background:transparent}.person{position:absolute;transition:transform .28s cubic-bezier(.2,.7,.3,1);transform-origin:center center;z-index:1}.person img{width:100%;height:100%;display:block}.person:hover,.person:focus-visible{transform:scale(1.17);z-index:3}.nav{position:absolute;top:10.72%;height:3.25%;transform:translate(-50%,-50%);border-radius:999px;color:#4d4d4d;transition:background .18s,color .18s,box-shadow .18s;display:grid;place-items:center}.nav span{width:var(--glyph-width);height:92%;background:currentColor;mask:var(--glyph) center/100% 100% no-repeat;-webkit-mask:var(--glyph) center/100% 100% no-repeat}.nav.active{background:#ff551c;color:white;box-shadow:0 0 9px #ff551c88}.nav:focus-visible,.person:focus-visible{outline:2px solid #ff551c;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}/* FAQ入口：独立样式，不影响现有导航与角色 */
+.faq-entry{position:absolute;left:5.9%;top:20.2%;width:7.7%;height:4.2%;z-index:2;display:flex;align-items:center;justify-content:center;gap:.35em;border:clamp(1px,.13vw,2px) solid #e94712;border-radius:999px;background:#fff;color:#d94112;text-decoration:none;font:700 min(1.25vw,2dvh)/1 Arial,sans-serif;white-space:nowrap;transition:background .18s,color .18s,box-shadow .18s,transform .18s}
+.faq-entry:hover{background:#d94112;color:#fff;box-shadow:0 3px 10px #ff551c38;transform:translateY(-2px)}
+.faq-entry:active{transform:scale(.96)}
+.faq-entry:focus-visible{outline:2px solid #ff551c;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.faq-entry:hover,.faq-entry:active{transform:none}}
+</style></head><body><main><img class="bg" alt="关于我们页面" src="assets/embedded/332f5c46437c993c8964.png"><button class="person" aria-label="Zha Aiyu" style="left:4.791666666666667%;top:73.66666666666667%;width:7.222222222222222%;height:11.555555555555555%"><img src="assets/embedded/366e6a0047e4fe3c66d3.png" alt=""></button><button class="person" aria-label="Zhang Yuxin" style="left:12.98611111111111%;top:73.66666666666667%;width:7.222222222222222%;height:11.555555555555555%"><img src="assets/embedded/bff68843eef0f7af3be5.png" alt=""></button><button class="person" aria-label="Wang Jiaxi" style="left:21.11111111111111%;top:73.66666666666667%;width:7.222222222222222%;height:11.555555555555555%"><img src="assets/embedded/c3a5670d534d09d2679c.png" alt=""></button><button class="person" aria-label="Chen Yuxi" style="left:29.23611111111111%;top:73.66666666666667%;width:7.222222222222222%;height:11.555555555555555%"><img src="assets/embedded/35abf557ff10f646be89.png" alt=""></button><button class="nav " aria-pressed="false" aria-label="首页" style="left:36.90972222222222%;width:4.930555555555555%;--glyph-width:60.56338028169014%;--glyph:url(assets/embedded/7324c4a29992f4e9c5f3.png)"><span></span></button><button class="nav " aria-pressed="false" aria-label="测试题目" style="left:45.208333333333336%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/6d7a108d8bac91ea3960.png)"><span></span></button><button class="nav " aria-pressed="false" aria-label="档案馆" style="left:54.23611111111111%;width:6.527777777777778%;--glyph-width:70.2127659574468%;--glyph:url(assets/embedded/2fd211ad94c0298ca87c.png)"><span></span></button><button class="nav active" aria-pressed="true" aria-label="关于我们" style="left:63.263888888888886%;width:7.916666666666666%;--glyph-width:75.43859649122807%;--glyph:url(assets/embedded/71476301b9278d763c60.png)"><span></span></button><a class="faq-entry" href="./FAQ.html" aria-label="FAQ 常见问题">FAQ <span aria-hidden="true">↗</span></a></main><script>const items=[...document.querySelectorAll('.nav')];items.forEach(item=>item.addEventListener('click',()=>items.forEach(n=>{n.classList.toggle('active',n===item);n.setAttribute('aria-pressed',String(n===item));})));</script><script>(() => {
+  const pages = new Map([
+    ["首页","首页.html"], ["测试题目","测试题.html"],
+    ["档案馆","档案馆.html"], ["关于我们","关于我们.html"]
+  ]);
+  const controls = [...document.querySelectorAll("button.nav, button.nav-item")];
+  const selected = controls.find(button => button.classList.contains("active"));
+  controls.forEach(button => {
+    const path = pages.get(button.getAttribute("aria-label"));
+    if (path) button.addEventListener("click", () => {
+      if (path !== offline.path) offline.assign(path);
+    });
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    controls.forEach(button => {
+      button.classList.toggle("active", button === selected);
+      button.setAttribute("aria-pressed", String(button === selected));
+    });
+  });
+  const start = document.querySelector('.start[aria-label="开始测试"]');
+  start?.addEventListener("click", () => {
+    if (start.disabled) return;
+    start.disabled = true;
+    const go = () => {
+      start.disabled = false;
+      offline.assign("电话监视器.html");
+    };
+    const pulse = start.getAnimations().find(animation => animation.animationName === "pulse");
+    if (pulse) pulse.finished.then(go, go);
+    else go();
+  });
+})();
+</script>
+</body></html>
