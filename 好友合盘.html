@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>好友合盘 · 双人磁场共振</title>
+  <script src="assets/js/site-runtime.js"></script>
+  <script src="assets/js/hbug-share.js"></script>
+  <style>
+    :root{
+      --ink:#282333;--muted:#746d7e;--paper:#f7f5f1;--panel:#fffefa;
+      --purple:#7551a8;--purple-soft:#eee7f7;--yellow:#f4dc58;
+      --line:#e7e0d5;--pink:#d45f7a;--lilac:#9987b6;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;cursor:pointer}
+    [hidden]{display:none!important}
+    .page{width:min(1240px,calc(100% - 36px));margin:0 auto;padding:18px 0 64px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 2px 18px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.12em;color:var(--muted)}
+    .brand{font-weight:850;color:var(--ink);letter-spacing:.08em}
+    .brand span{color:var(--purple)}
+    .entry{margin:34px auto 0;max-width:980px;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 16px 44px #33243a0c}
+    .entry-top{padding:clamp(26px,5vw,58px);background:linear-gradient(125deg,#fff7f8 0%,#fff 52%,#f7f4fb 100%);min-height:300px;display:flex;align-items:flex-end}
+    .entry-copy{width:min(620px,100%);padding:22px 24px;background:#ffffffed;border:1px solid #eee7e9;border-radius:14px;backdrop-filter:blur(5px)}
+    .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--pink);font-weight:850}
+    h1{font-size:clamp(30px,5vw,48px);line-height:1.12;letter-spacing:-.04em;margin:12px 0}
+    .entry-copy p{font-size:14px;color:#625b69;line-height:1.85;margin:0}
+    .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:20px 24px 0}
+    .step{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fffefa}
+    .step strong{display:block;font-size:13px;margin-bottom:6px}
+    .step p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+    .entry-actions{display:flex;flex-wrap:wrap;gap:10px;padding:20px 24px 24px}
+    .invalid{margin:34px auto 0;max-width:720px;padding:34px;background:#fff;border:1px solid var(--line);border-radius:18px;text-align:center}
+    .invalid h1{font-size:28px;color:var(--ink)}
+    .invalid p{color:var(--muted);line-height:1.8;font-size:14px}
+
+    .poster-wrap{width:min(100%,1200px);margin:22px auto 0}
+    .poster{position:relative;width:100%;aspect-ratio:8/5;container-type:inline-size;background:#fff;overflow:hidden;isolation:isolate;box-shadow:0 16px 54px #34283b12;--poster-width:100%}
+    .poster-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0}
+    .center-wash{position:absolute;z-index:1;left:19.2%;top:58%;width:61.6%;height:42%;background:linear-gradient(180deg,#ffffff00 0%,#ffffffed 22%,#fff 100%);pointer-events:none}
+    .pair-score{position:absolute;z-index:5;left:4.83%;top:20.43%;color:var(--pink);font-size:9.2cqw;line-height:.9;font-weight:300;letter-spacing:-.065em;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .pair-score .percent{font-size:.78em;letter-spacing:-.04em}
+    .pair-score small{display:block;margin-top:.45em;font-size:1.12cqw;line-height:1.2;letter-spacing:.08em;color:#9a8d94;font-weight:650}
+    .pair-side{position:absolute;z-index:5;top:43.5%;width:14.4%;height:42.15%;padding:1.1cqw .62cqw .85cqw;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+    .pair-side.a{left:4.83%;background:#fbf2f3;text-align:left;--accent:var(--pink)}
+    .pair-side.b{right:5.34%;background:#f6f5fa;text-align:right;--accent:var(--lilac)}
+    .panel-section+.panel-section{margin-top:.55cqw}
+    .panel-heading{font-size:1.48cqw;font-weight:850;line-height:1.2;margin:0 0 .42cqw;color:#454148}
+    .panel-copy{font-size:1.02cqw;line-height:1.48;color:#77717a;margin:0;overflow-wrap:anywhere}
+    .panel-foot{margin-top:.55cqw;min-width:0}
+    .panel-name{display:block;font-size:2.18cqw;line-height:1.12;font-weight:850;color:var(--accent);overflow-wrap:anywhere}
+    .panel-community{display:block;margin-top:.35cqw;font-size:.92cqw;color:#8d8790;line-height:1.35}
+    .panel-code{display:block;margin-top:.15cqw;font-size:.82cqw;color:#aaa3aa;letter-spacing:.05em}
+    .pair-characters{position:absolute;z-index:3;left:23.8%;top:15.2%;width:55.5%;height:65.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+    .pair-character{display:block;width:50%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 8px 6px #46333a12);animation:softSway 4.4s ease-in-out infinite;transform-origin:50% 85%}
+    .pair-character.b{animation-delay:-1.4s}
+    @keyframes softSway{0%,100%{transform:translateY(0) rotate(.08deg)}24%{transform:translateY(-3px) rotate(-.12deg)}52%{transform:translateY(2px) rotate(.14deg)}78%{transform:translateY(-1px) rotate(-.06deg)}}
+    .poster-quote{position:absolute;z-index:6;left:29%;top:85.8%;width:42%;text-align:center;color:var(--pink);font-size:1.38cqw;line-height:1.25;font-weight:850;letter-spacing:.02em}
+    .poster-subtitle{position:absolute;z-index:6;left:28%;top:92.35%;width:44%;text-align:center;color:#938895;font-size:.96cqw;line-height:1.3;letter-spacing:.05em}
+    .poster-caption{margin:9px 2px 0;text-align:right;color:#8b8490;font-size:11px;line-height:1.6}
+
+    .mobile-profiles{display:none}
+    .section{margin-top:34px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:14px}
+    .section-head h2{font-size:23px;letter-spacing:-.03em;margin:5px 0 0}
+    .section-head p{font-size:12px;color:var(--muted);margin:0;max-width:460px;line-height:1.7}
+    .dimension-list{display:grid;gap:12px}
+    .dimension{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px 18px}
+    .dimension-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+    .dimension-name{font-size:14px;font-weight:850}
+    .dimension-name small{font-size:10px;color:var(--muted);font-weight:650;margin-left:6px;letter-spacing:.1em}
+    .similarity{font-size:11px;color:var(--purple);font-weight:850;background:var(--purple-soft);padding:5px 9px;border-radius:999px;white-space:nowrap}
+    .bar-row{display:grid;grid-template-columns:28px 1fr 42px;gap:9px;align-items:center;margin-top:8px}
+    .bar-label{font-size:10px;color:var(--muted);font-weight:850}
+    .track{height:9px;border-radius:99px;background:#eee9e2;overflow:hidden}
+    .fill{height:100%;border-radius:99px}
+    .fill.a{background:#d97991}.fill.b{background:#9c87bc}
+    .bar-value{text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .insights{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .insight{padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:18px;min-height:176px}
+    .insight .index{font-size:10px;letter-spacing:.16em;color:var(--purple);font-weight:900}
+    .insight h3{font-size:17px;margin:9px 0}
+    .insight p{font-size:13px;color:#625b69;line-height:1.8;margin:0}
+    .advice-list{display:grid;gap:10px}
+    .advice{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:17px 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+    .advice strong{font-size:13px}
+    .advice p{margin:0;color:#625b69;font-size:13px;line-height:1.8}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:1px solid var(--line);border-radius:999px;padding:10px 18px;background:var(--panel);color:var(--ink);font-weight:780;font-size:13px;transition:transform .18s,box-shadow .18s}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px #35254a12}
+    .btn.primary{background:var(--purple);color:#fff;border-color:var(--purple)}
+    .btn.accent{background:var(--yellow);border-color:var(--yellow);color:#2b2731}
+    .status{min-height:20px;font-size:12px;color:#58734b;margin:10px 0 0}
+    .manual-link{width:min(100%,680px);padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-top:10px;background:#fff;color:var(--ink);font-size:12px}
+    .fineprint{font-size:11px;color:#898291;line-height:1.8;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+    .footer{text-align:center;font-size:10px;color:#9a94a0;letter-spacing:.12em;margin-top:38px}
+
+    @media(max-width:760px){
+      .page{width:min(100% - 24px,560px);padding-top:12px}
+      .topbar{padding-bottom:14px;font-size:10px}
+      .poster-wrap{margin-top:14px}
+      .poster{box-shadow:0 10px 28px #34283b0e}
+      .pair-side{padding:0;background:#fbf2f3}
+      .pair-side.b{background:#f6f5fa}
+      .pair-side .panel-section,.pair-side .panel-foot{display:none}
+      .pair-score small{font-size:1.7cqw}
+      .poster-quote,.poster-subtitle{display:none}
+      .pair-characters{left:21%;width:58%;top:17%;height:64%}
+      .pair-character{width:50%}
+      .mobile-profiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+      .mobile-profile{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+      .mobile-profile.a{background:#fff8f9}
+      .mobile-profile.b{background:#fbfaff}
+      .mobile-profile .tag{font-size:10px;color:var(--muted);margin-bottom:5px}
+      .mobile-profile h3{font-size:16px;line-height:1.3;margin:0 0 7px;overflow-wrap:anywhere}
+      .mobile-profile p{font-size:11px;line-height:1.65;color:#6f6875;margin:5px 0 0;overflow-wrap:anywhere}
+      .poster-caption{font-size:10px}
+      .section-head{display:block}
+      .section-head p{margin-top:8px}
+      .insights{grid-template-columns:1fr}
+      .insight{min-height:0}
+      .advice{grid-template-columns:1fr;gap:5px}
+      .steps{grid-template-columns:1fr;padding:14px 16px 0}
+      .entry-top{min-height:320px;padding:16px;background-size:auto 100%;background-position:center}
+      .entry-copy{padding:18px}
+      .entry-actions{padding:16px}
+    }
+    @media(max-width:390px){
+      .mobile-profiles{grid-template-columns:1fr}
+      .pair-score{font-size:9cqw}
+      .pair-score small{font-size:1.6cqw}
+      .entry-top{min-height:280px}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pair-character{animation:none}.btn{transition:none}.btn:hover{transform:none}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="首页.html">HUMAN <span>BUG</span></a>
+      <span>FRIEND PAIR · 好友合盘</span>
+    </header>
+
+    <section class="entry" id="entry">
+      <div class="entry-top">
+        <div class="entry-copy">
+          <div class="eyebrow">HUMAN BUG / FRIEND PAIR</div>
+          <h1>好友合盘</h1>
+          <p>邀请一位朋友完成同一套 30 道人类 BUG 测试。系统将对照你们的五维倾向，生成双人磁场共振报告，呈现共同节奏、差异空间与相处建议。</p>
+        </div>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <strong>01 · 发起邀请</strong>
+          <p>先完成自己的测试，在个人诊断报告中点击「邀请合盘」，复制专属邀请链接发送给朋友。</p>
+        </article>
+        <article class="step">
+          <strong>02 · 生成报告</strong>
+          <p>朋友通过邀请链接完成测试后，系统自动合并双方数据并生成合盘报告，双方均可打开报告链接查看。</p>
+        </article>
+      </div>
+      <div class="entry-actions">
+        <a class="btn primary" href="测试题.html">开始测试，发起合盘</a>
+        <a class="btn" href="首页.html">返回首页</a>
+      </div>
+    </section>
+
+    <section class="invalid" id="invalid" hidden>
+      <div class="eyebrow">LINK NOT AVAILABLE</div>
+      <h1>这份合盘报告暂时无法打开</h1>
+      <p>邀请链接可能不完整，或报告数据无法通过校验。请让发起邀请的好友重新发送邀请链接。</p>
+      <div class="entry-actions" style="justify-content:center;padding:12px 0 0">
+        <a class="btn primary" href="首页.html">返回首页</a>
+        <a class="btn" href="测试题.html">开始测试</a>
+      </div>
+    </section>
+
+    <main id="report" hidden>
+      <section class="poster-wrap" aria-label="双人磁场共振视觉报告">
+        <div class="poster" id="poster">
+          <img class="poster-bg" src="assets/pair/pair-bg.jpg" alt="好友合盘报告视觉背景" fetchpriority="high" decoding="async">
+          <div class="center-wash" aria-hidden="true"></div>
+          <div class="pair-score" aria-label="五维共振指数">
+            <span id="scoreNumber">--</span><span class="percent">%</span>
+            <small>五维相似度</small>
+          </div>
+          <article class="pair-side a" aria-label="发起者档案">
+            <div>
+              <section class="panel-section">
+                <h2 class="panel-heading">性格特征</h2>
+                <p class="panel-copy" id="personalityA"></p>
+              </section>
+              <section class="panel-section">
+                <h2 class="panel-heading">关系优势</h2>
+                <p class="panel-copy" id="strengthA"></p>
+              </section>
+            </div>
+            <footer class="panel-foot">
+              <strong class="panel-name" id="nameA">—</strong>
+              <span class="panel-community" id="communityA">所属社区：—</span>
+              <small class="panel-code" id="codeA">BUG —</small>
+            </footer>
+          </article>
+          <article class="pair-side b" aria-label="好友档案">
+            <div>
+              <section class="panel-section">
+                <h2 class="panel-heading">性格特征</h2>
+                <p class="panel-copy" id="personalityB"></p>
+              </section>
+              <section class="panel-section">
+                <h2 class="panel-heading">关系优势</h2>
+                <p class="panel-copy" id="strengthB"></p>
+              </section>
+            </div>
+            <footer class="panel-foot">
+              <strong class="panel-name" id="nameB">—</strong>
+              <span class="panel-community" id="communityB">所属社区：—</span>
+              <small class="panel-code" id="codeB">BUG —</small>
+            </footer>
+          </article>
+          <div class="pair-characters" aria-hidden="true">
+            <img class="pair-character a" id="avatarA" alt="">
+            <img class="pair-character b" id="avatarB" alt="">
+          </div>
+          <div class="poster-quote" id="posterQuote"></div>
+          <div class="poster-subtitle" id="posterSubtitle">相似不等于完全一致，差异也不代表不合适。</div>
+        </div>
+        <p class="poster-caption">双人结果由双方实际答题数据生成；角色图像与个人 BUG 类型对应。</p>
+      </section>
+
+      <section class="mobile-profiles" aria-label="双方档案摘要">
+        <article class="mobile-profile a">
+          <div class="tag">PERSON A · 邀请发起者</div>
+          <h3 id="mobileNameA">—</h3>
+          <p id="mobilePersonalityA"></p>
+          <p id="mobileStrengthA"></p>
+        </article>
+        <article class="mobile-profile b">
+          <div class="tag">PERSON B · 好友</div>
+          <h3 id="mobileNameB">—</h3>
+          <p id="mobilePersonalityB"></p>
+          <p id="mobileStrengthB"></p>
+        </article>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><div class="eyebrow">01 / DIMENSION MAP</div><h2>五维磁场对照</h2></div>
+          <p>两条色带分别代表双方在该维度上的得分比例。右侧数值为本维度的结果接近度。</p>
+        </div>
+        <div class="dimension-list" id="dimensionList"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><div class="eyebrow">02 / RELATIONSHIP INSIGHTS</div><h2>关系观察</h2></div>
+          <p>相似意味着节奏接近，差异意味着需要理解和协商；两者都不直接等于关系质量。</p>
+        </div>
+        <div class="insights">
+          <article class="insight"><div class="index">A · SHARED RHYTHM</div><h3>共同节奏</h3><p id="sharedText"></p></article>
+          <article class="insight"><div class="index">B · COMPLEMENT SPACE</div><h3>差异互补空间</h3><p id="complementText"></p></article>
+          <article class="insight"><div class="index">C · TALKING POINTS</div><h3>值得沟通的地方</h3><p id="frictionText"></p></article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><div class="eyebrow">03 / PRACTICAL NOTES</div><h2>相处建议</h2></div>
+          <p>以下建议由双方五维分数差异生成，适合作为沟通起点，而不是对任何一方的性格定论。</p>
+        </div>
+        <div class="advice-list" id="adviceList"></div>
+      </section>
+
+      <section class="actions">
+        <button class="btn primary" id="copyLink" type="button">复制合盘报告链接</button>
+        <button class="btn accent" id="saveCard" type="button">保存双人合盘卡</button>
+        <button class="btn" hidden id="nativeShare" type="button">系统分享</button>
+        <a class="btn" href="首页.html">返回首页</a>
+        <a class="btn" href="测试题.html">重新测试</a>
+      </section>
+      <input class="manual-link" id="manualLink" aria-label="手动复制合盘链接" type="url" readonly hidden>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="fineprint">说明：本报告根据本项目既有 30 道题的计分规则与 O/C/E/A/N 五维分数生成。五维相似度为各维度得分接近度的算术平均值，仅用于互动体验与自我观察，不是经过临床验证的心理测验，也不能预测友谊质量或关系走向。链接中包含双方的五维分数及 BUG 类型信息，请仅转发给希望分享的对象。</p>
+    </main>
+
+    <footer class="footer">ALIEN HUMAN BUG DETECTION SYSTEM · END OF REPORT</footer>
+  </div>
+
+  <canvas id="shareCanvas" width="1800" height="1125" hidden></canvas>
+
+  <script>
+  (() => {
+    "use strict";
+    const params = new URLSearchParams(location.search);
+    const token = params.get("pair");
+    const pair = window.HBUGShare?.readPair(token);
+    const entry = document.getElementById("entry");
+    const invalid = document.getElementById("invalid");
+    const report = document.getElementById("report");
+
+    if (!token) {
+      entry.hidden = false;
+      return;
+    }
+    if (!pair) {
+      entry.hidden = true;
+      invalid.hidden = false;
+      return;
+    }
+    entry.hidden = true;
+    report.hidden = false;
+
+    const DIMENSIONS = window.HBUGShare.dimensions;
+    const LABELS = window.HBUGShare.labels;
+    const dimensions = DIMENSIONS.map(key => {
+      const a = pair.a.percent[key];
+      const b = pair.b.percent[key];
+      return {key,label:LABELS[key],a,b,diff:Math.abs(a-b),similarity:Math.round(100-Math.abs(a-b))};
+    });
+    const score = Math.round(dimensions.reduce((sum,item)=>sum+item.similarity,0)/dimensions.length);
+    const sortedBySimilarity = [...dimensions].sort((x,y)=>x.diff-y.diff);
+    const sortedByDifference = [...dimensions].sort((x,y)=>y.diff-x.diff);
+
+    const byId = id => document.getElementById(id);
+    byId("scoreNumber").textContent = score;
+
+    const descriptors = {
+      O:{high:"愿意探索新体验",low:"偏爱熟悉与稳定"},
+      C:{high:"重视约定与计划",low:"安排灵活、较随性"},
+      E:{high:"主动社交并表达",low:"偏好安静的小范围交流"},
+      A:{high:"体谅他人，愿意协商",low:"重视独立判断，表达直接"},
+      N:{high:"对关系信号较敏感",low:"面对变化通常较平稳"}
+    };
+    const strengths = {
+      O:{high:"愿意尝试新活动，为相处带来新鲜视角",low:"重视熟悉感，容易建立稳定的共同习惯"},
+      C:{high:"认真落实约定，适合共同推进计划",low:"能根据当下情况调整安排，减少相处压力"},
+      E:{high:"愿意主动开启话题，带动共同互动",low:"重视深入交流，适合安静而持续的陪伴"},
+      A:{high:"愿意体谅与协调，照顾彼此感受",low:"表达直接，有助于厘清不同立场"},
+      N:{high:"留意关系变化，容易察觉细微信号",low:"面对普通变化较平稳，能提供节奏缓冲"}
+    };
+    function salientKeys(person,count){
+      return [...DIMENSIONS].sort((x,y)=>Math.abs(person.raw[y]-9)-Math.abs(person.raw[x]-9)).slice(0,count);
+    }
+    function personalityText(person){
+      return DIMENSIONS.map(key=>descriptors[key][person.raw[key]>=9?"high":"low"]).join("；")+"。";
+    }
+    function strengthText(person){
+      return salientKeys(person,2).map(key=>strengths[key][person.raw[key]>=9?"high":"low"]).join("；")+"。";
+    }
+    function setProfile(person,suffix){
+      const personality=personalityText(person);
+      const strength=strengthText(person);
+      byId("name"+suffix).textContent=person.bugName;
+      byId("community"+suffix).textContent="所属社区："+person.community;
+      byId("code"+suffix).textContent="BUG "+person.bugId+" · "+person.code;
+      byId("personality"+suffix).textContent=personality;
+      byId("strength"+suffix).textContent=strength;
+      byId("avatar"+suffix).src="assets/reports/"+person.bugId+"-character.webp";
+      byId("avatar"+suffix).alt=person.bugName+"角色形象";
+      byId("mobileName"+suffix).textContent=person.bugName+" · BUG "+person.bugId;
+      byId("mobilePersonality"+suffix).textContent="性格特征："+personality;
+      byId("mobileStrength"+suffix).textContent="关系优势："+strength;
+    }
+    setProfile(pair.a,"A");
+    setProfile(pair.b,"B");
+
+    const closest = sortedBySimilarity[0];
+    const widest = sortedByDifference[0];
+    let quote;
+    if (score >= 80) quote="你们在"+sortedBySimilarity.slice(0,2).map(x=>x.label).join("、")+"上更容易同频";
+    else if (score >= 60) quote="你们有共同节奏，也有值得理解的差异";
+    else quote="你们的差异更鲜明，沟通比默契更重要";
+    byId("posterQuote").textContent=quote;
+    byId("posterSubtitle").textContent="从"+closest.label+"找到共同点，在"+widest.label+"上留出沟通空间。";
+
+    const list=byId("dimensionList");
+    for(const item of dimensions){
+      const row=document.createElement("article");row.className="dimension";
+      const top=document.createElement("div");top.className="dimension-top";
+      const name=document.createElement("div");name.className="dimension-name";name.textContent=item.label;
+      const code=document.createElement("small");code.textContent=item.key;name.append(code);
+      const similarity=document.createElement("div");similarity.className="similarity";similarity.textContent="相似度 "+item.similarity+"%";
+      top.append(name,similarity);row.append(top);
+      for(const [label,value,cls] of [["A",item.a,"a"],["B",item.b,"b"]]){
+        const bar=document.createElement("div");bar.className="bar-row";
+        const mark=document.createElement("span");mark.className="bar-label";mark.textContent=label;
+        const track=document.createElement("div");track.className="track";
+        const fill=document.createElement("div");fill.className="fill "+cls;fill.style.width=value+"%";track.append(fill);
+        const amount=document.createElement("span");amount.className="bar-value";amount.textContent=value+"%";
+        bar.append(mark,track,amount);row.append(bar);
+      }
+      list.append(row);
+    }
+
+    const close=dimensions.filter(item=>item.diff<=15);
+    const middle=dimensions.filter(item=>item.diff>15&&item.diff<35);
+    const far=sortedByDifference.filter(item=>item.diff>=35);
+    byId("sharedText").textContent=close.length
+      ? "你们在"+close.slice(0,2).map(x=>x.label).join("、")+"方面的测量结果较接近。可以从共同偏好出发，找到容易一起进行的活动与沟通方式。"
+      : "目前五个维度没有特别接近的项目。可以先从一次轻松的共同活动开始，观察彼此更舒服的互动节奏。";
+    byId("complementText").textContent=middle.length
+      ? "你们在"+middle.slice(0,2).map(x=>x.label).join("、")+"方面存在一定差异。差异可能带来新的视角，也需要通过具体约定避免节奏错位。"
+      : "目前没有落在中等差异区间的维度。你们可以留意较明显的差异，讨论如何分配安排、社交与情绪支持。";
+    byId("frictionText").textContent=far.length
+      ? "建议优先沟通"+far.slice(0,2).map(x=>x.label).join("、")+"。不要把对方不同的反应直接理解为冷淡或不在乎，先确认各自的真实需求。"
+      : "目前没有出现特别明显的维度差异。仍建议在时间安排、联系频率和表达方式上保持明确沟通。";
+
+    const descriptions={
+      O:["更愿意探索新鲜事物","更偏向熟悉的内容与节奏","可以轮流提出新体验，也为熟悉的活动保留空间。"],
+      C:["更倾向提前规划并按步骤推进","更倾向灵活处理、边做边调整","一起安排事情时，提前说清截止时间、分工和可调整范围。"],
+      E:["更愿意主动参与社交互动","更偏向低频、安静的社交节奏","约定社交活动的频率，也允许一方需要独处或提前离场。"],
+      A:["更倾向先理解对方感受、协商分歧","更倾向直接表达立场、关注具体问题","出现分歧时，先确认对方想要倾听、建议，还是直接讨论解决办法。"],
+      N:["对关系变化和情绪线索更敏感","情绪起伏相对平缓、恢复较快","情绪出现波动时，尽量直接表达需要；另一方可以先确认感受，再讨论事情。"]
+    };
+    function adviceText(item){
+      const aHigh=pair.a.raw[item.key]>=9,bHigh=pair.b.raw[item.key]>=9;
+      const [high,low,tip]=descriptions[item.key];
+      if(item.diff<=15)return "你们在这一维度的结果接近，互动节奏可能较容易理解。"+tip;
+      const aDesc=aHigh?high:low,bDesc=bHigh?high:low;
+      return "发起者更偏向"+aDesc+"，好友更偏向"+bDesc+"。"+(item.diff>=35?"这项差异值得优先沟通。":"这项差异可以通过协商形成互补。")+tip;
+    }
+    const adviceList=byId("adviceList");
+    for(const item of sortedByDifference){
+      const row=document.createElement("article");row.className="advice";
+      const strong=document.createElement("strong");strong.textContent=item.label+" · "+item.key;
+      const p=document.createElement("p");p.textContent=adviceText(item);
+      row.append(strong,p);adviceList.append(row);
+    }
+
+    const status=byId("status"),manual=byId("manualLink"),copyButton=byId("copyLink"),nativeButton=byId("nativeShare"),cardButton=byId("saveCard");
+    if(typeof navigator.share==="function")nativeButton.hidden=false;
+    async function copyReportLink(){
+      try{await navigator.clipboard.writeText(location.href);status.textContent="合盘报告链接已复制，可以发送给双方查看。";manual.hidden=true;}
+      catch{manual.value=location.href;manual.hidden=false;manual.focus();manual.select();status.textContent="浏览器限制了自动复制，请手动复制已选中的链接。";}
+    }
+    copyButton.addEventListener("click",copyReportLink);
+    nativeButton.addEventListener("click",async()=>{
+      try{await navigator.share({title:"人类BUG · 双人磁场共振报告",text:"我们的双人磁场共振报告已经生成。",url:location.href});}
+      catch(error){if(error.name!=="AbortError")status.textContent="系统分享未完成，可以复制报告链接。";}
+    });
+
+    function loadImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("图片加载失败："+src));img.src=src;});}
+    function drawContain(ctx,img,x,y,w,h){const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;ctx.drawImage(img,x+(w-dw)/2,y+h-dh,dw,dh);}
+    function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines=5){
+      let line="",lines=[];
+      for(const char of text){const test=line+char;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=char;}else line=test;}
+      if(line)lines.push(line);
+      lines=lines.slice(0,maxLines);
+      lines.forEach((item,index)=>ctx.fillText(item,x,y+index*lineHeight));
+      return lines.length;
+    }
+    function drawPanel(ctx,person,side,personality,strength){
+      const W=1800,H=1125,x=side==="a"?W*.0483:W*.8021,y=H*.435,w=W*.144,h=H*.421;
+      ctx.fillStyle=side==="a"?"#fbf2f3":"#f6f5fa";ctx.fillRect(x,y,w,h);
+      const pad=w*.055,align=side==="a"?"left":"right",textX=side==="a"?x+pad:x+w-pad;
+      ctx.textAlign=align;ctx.fillStyle="#454148";ctx.font="800 25px 'Microsoft YaHei',sans-serif";
+      ctx.fillText("性格特征",textX,y+48);
+      ctx.fillStyle="#77717a";ctx.font="16px 'Microsoft YaHei',sans-serif";
+      wrapText(ctx,personality,textX,y+78,w-pad*2,23,5);
+      ctx.fillStyle="#454148";ctx.font="800 25px 'Microsoft YaHei',sans-serif";
+      ctx.fillText("关系优势",textX,y+202);
+      ctx.fillStyle="#77717a";ctx.font="16px 'Microsoft YaHei',sans-serif";
+      wrapText(ctx,strength,textX,y+231,w-pad*2,23,3);
+      ctx.fillStyle=side==="a"?"#d45f7a":"#9987b6";ctx.font="800 36px 'Microsoft YaHei',sans-serif";
+      ctx.fillText(person.bugName,textX,y+h-85);
+      ctx.textAlign=align;ctx.fillStyle="#8d8790";ctx.font="15px 'Microsoft YaHei',sans-serif";
+      ctx.fillText("所属社区："+person.community,textX,y+h-39);
+      ctx.fillStyle="#aaa3aa";ctx.font="13px Arial,sans-serif";
+      ctx.fillText("BUG "+person.bugId+" · "+person.code,textX,y+h-17);
+      ctx.textAlign="left";
+    }
+    async function drawShareCard(){
+      const canvas=byId("shareCanvas"),ctx=canvas.getContext("2d");
+      const [bg,imgA,imgB]=await Promise.all([
+        loadImage("assets/pair/pair-bg.jpg"),
+        loadImage("assets/reports/"+pair.a.bugId+"-character.webp"),
+        loadImage("assets/reports/"+pair.b.bugId+"-character.webp")
+      ]);
+      const W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);ctx.drawImage(bg,0,0,W,H);
+      const wash=ctx.createLinearGradient(0,H*.58,0,H);wash.addColorStop(0,"#ffffff00");wash.addColorStop(.22,"#ffffffed");wash.addColorStop(1,"#fff");ctx.fillStyle=wash;ctx.fillRect(W*.192,H*.58,W*.616,H*.42);
+      drawPanel(ctx,pair.a,"a",personalityText(pair.a),strengthText(pair.a));
+      drawPanel(ctx,pair.b,"b",personalityText(pair.b),strengthText(pair.b));
+      drawContain(ctx,imgA,W*.238,H*.152,W*.278,H*.655);
+      drawContain(ctx,imgB,W*.505,H*.152,W*.278,H*.655);
+      ctx.fillStyle="#d45f7a";ctx.font="300 112px Arial,sans-serif";ctx.fillText(String(score),W*.0483,H*.305);
+      ctx.font="300 78px Arial,sans-serif";ctx.fillText("%",W*.0483+ctx.measureText(String(score)).width+8,H*.302);
+      ctx.textAlign="center";ctx.fillStyle="#d45f7a";ctx.font="800 30px 'Microsoft YaHei',sans-serif";
+      ctx.fillText(quote,W*.5,H*.897);
+      ctx.fillStyle="#938895";ctx.font="22px 'Microsoft YaHei',sans-serif";
+      ctx.fillText("从"+closest.label+"找到共同点，在"+widest.label+"上留出沟通空间。",W*.5,H*.938);
+      ctx.textAlign="left";return canvas;
+    }
+    cardButton.addEventListener("click",async()=>{
+      cardButton.disabled=true;status.textContent="正在生成双人合盘卡…";
+      try{
+        const canvas=await drawShareCard();
+        canvas.toBlob(blob=>{
+          cardButton.disabled=false;
+          if(!blob){status.textContent="合盘卡生成失败，请重试。";return;}
+          const url=URL.createObjectURL(blob),link=document.createElement("a");
+          link.href=url;link.download="人类BUG-好友合盘卡.png";document.body.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent="已生成合盘卡，请查看浏览器下载记录。";
+        },"image/png");
+      }catch(error){cardButton.disabled=false;status.textContent="合盘卡生成失败："+error.message;}
+    });
+  })();
+  </script>
+</body>
+</html>

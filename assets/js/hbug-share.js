@@ -116,7 +116,7 @@
   }
 
   function pairUrl(token, baseUrl) {
-    const url = new URL("合盘.html", baseUrl);
+    const url = new URL("好友合盘.html", baseUrl);
     url.search = "";
     url.searchParams.set("pair", token);
     return url.href;

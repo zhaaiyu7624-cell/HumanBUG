@@ -921,7 +921,7 @@ function finish() {
       const ownResult = submitAnswers(readChoices());
       if (inviteContext) {
         const pairToken = HBUGShare.createPairToken(inviteContext.sender, ownResult);
-        offline.assign("合盘.html?pair=" + encodeURIComponent(pairToken));
+        offline.assign("好友合盘.html?pair=" + encodeURIComponent(pairToken));
       } else {
         offline.assign('打印机&诊断报告.html');
       }
